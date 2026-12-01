@@ -14,6 +14,11 @@ export default defineConfig({
       '@': resolve(__dirname, './src'),
     },
   },
+  test: {
+    // reference/ 下是第三方参考项目（Feedbro、RSS-BOOK 等），
+    // 它们自带测试但不属于本项目，不参与 pnpm test
+    exclude: ['**/node_modules/**', '**/dist/**', '**/reference/**'],
+  },
   build: {
     sourcemap: true,
     rollupOptions: {
