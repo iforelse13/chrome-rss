@@ -21,19 +21,6 @@ const ENTITY_TAG_PATTERN = /&lt;\s*(\/?\s*(?:img|br|hr|source|video|audio|pictur
 // 那部分改在渲染层用 CSS 处理。
 const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,td,th';
 
-/** 粗略估算一段 HTML 的信息量：正文字符数 + 图片权重 */
-function contentRichness(html: string | undefined): number {
-  if (!html?.trim()) return 0;
-  const textLength = html
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, '')
-    .length;
-  const imageCount = (html.match(/<img\b/gi) || []).length;
-  // 一张图大致抵一段话；这样既不让图片单独决定胜负，
-  // 也不至于让「只有一张图没有文字」的正文判为最低分
-  return textLength + imageCount * 120;
-}
-
 /**
  * 选择用于渲染的正文来源。
  *
@@ -45,30 +32,84 @@ function contentRichness(html: string | undefined): number {
  * 但短文本之间的字符差（比如 7 对 11）不代表质量差异，所以只在差距超过
  * 阈值时才改选来源，阈值内保持候选顺序（fullContent → content → description）。
  */
-const RICHNESS_MARGIN = 200;
+/** 用于去重的文本指纹：去掉标签与空白后取前若干字符 */
+function textFingerprint(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, '')
+    .slice(0, 120);
+}
+
+/**
+ * 把「抓取的全文」和「RSS 原文」合并成一份。
+ *
+ * 实测种子站上两者内容并不重叠：抓取全文来自详情页，含封面图与正文；
+ * RSS description 则是发布组写入的元数据（分辨率、编码、字幕格式）。
+ * 任意选一个都会丢信息，因此拼接起来，只去掉明显重复的段落。
+ *
+ * 顺序：抓取全文在前（通常是更完整的正文），RSS 补充在后。
+ */
+export function mergeArticleContent(
+  fullContent: string | undefined,
+  rssHtml: string | undefined
+): string {
+  const full = fullContent?.trim();
+  const rss = rssHtml?.trim();
+
+  if (!full) return rss ?? '';
+  if (!rss) return full;
+
+  const fullFingerprint = textFingerprint(full);
+  const rssFingerprint = textFingerprint(rss);
+
+  // 一方完整包含另一方时不必拼接
+  if (fullFingerprint && rssFingerprint) {
+    if (fullFingerprint.startsWith(rssFingerprint) || rssFingerprint.startsWith(fullFingerprint)) {
+      return full.length >= rss.length ? full : rss;
+    }
+  }
+
+  // 逐个块比对，跳过在全文里已经出现过的 RSS 段落
+  const fullBlocks = new Set(
+    full
+      .split(/<\/(?:p|div|li|h[1-6]|blockquote|pre)>/i)
+      .map(block => textFingerprint(block))
+      .filter(Boolean)
+  );
+
+  const rssOnly = rss
+    .split(/(?=<(?:p|div|ul|ol|h[1-6]|blockquote|pre|table)\b)/i)
+    .filter(chunk => {
+      const fingerprint = textFingerprint(chunk);
+      return fingerprint && !fullBlocks.has(fingerprint);
+    })
+    .join('')
+    .trim();
+
+  if (!rssOnly) return full;
+
+  return `${full}\n<hr />\n${rssOnly}`;
+}
 
 export function selectArticleContent(article: Article): {
   source: ArticleContentSource;
   html: string;
 } | null {
-  const candidates: Array<[ArticleContentSource, string | undefined]> = [
-    ['fullContent', article.fullContent],
-    ['content', article.content],
-    ['description', article.description],
-  ];
+  // RSS 侧的正文：content 优先（同样内容时它更结构化），其次 description
+  const rssHtml = article.content?.trim() ? article.content : article.description;
+  const fullHtml = article.fullContent?.trim() ? article.fullContent : undefined;
 
-  let best: { source: ArticleContentSource; html: string; score: number } | null = null;
-
-  for (const [source, html] of candidates) {
-    if (!html?.trim()) continue;
-    const score = contentRichness(html);
-    // 需要明显更丰富才改选，否则保留靠前的来源
-    if (!best || score > best.score + RICHNESS_MARGIN) {
-      best = { source, html, score };
-    }
+  // 抓到全文时与 RSS 内容合并，避免任一方的独有信息被丢弃
+  if (fullHtml && rssHtml?.trim()) {
+    const merged = mergeArticleContent(fullHtml, rssHtml);
+    return { source: 'fullContent', html: merged };
   }
 
-  return best ? { source: best.source, html: best.html } : null;
+  if (fullHtml) return { source: 'fullContent', html: fullHtml };
+  if (rssHtml?.trim()) {
+    return { source: article.content?.trim() ? 'content' : 'description', html: rssHtml };
+  }
+  return null;
 }
 
 function normalizeText(value: string): string {

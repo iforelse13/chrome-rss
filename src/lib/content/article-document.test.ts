@@ -19,9 +19,14 @@ function article(overrides: Partial<Article> = {}): Article {
 }
 
 describe('selectArticleContent', () => {
-  it('prefers full content over feed content and description', () => {
-    expect(selectArticleContent(article({ fullContent: '<p>full</p>', content: '<p>feed</p>', description: 'desc' })))
-      .toEqual({ source: 'fullContent', html: '<p>full</p>' });
+  it('has full content and feed content merged instead of picking one', () => {
+    const picked = selectArticleContent(
+      article({ fullContent: '<p>full</p>', content: '<p>feed</p>', description: 'desc' })
+    );
+    // 合并是有意的：两者内容常互补，二选一会丢信息
+    expect(picked?.source).toBe('fullContent');
+    expect(picked?.html).toContain('full');
+    expect(picked?.html).toContain('feed');
   });
 
   it('ignores blank values', () => {

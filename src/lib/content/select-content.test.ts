@@ -13,7 +13,7 @@ function makeArticle(overrides: Partial<Article>): Article {
 }
 
 describe('selectArticleContent 内容选取', () => {
-  it('RSS 原文明显更丰富时，不被抓取的全文覆盖', () => {
+  it('RSS 原文丰富时，抓取内容不会被丢弃而是合并', () => {
     const richRss = '<p>' + '正文内容。'.repeat(80) + '</p><img src="https://e.test/a.jpg">';
     const poorFull = '<p>很短的一段。</p>';
 
@@ -21,8 +21,10 @@ describe('selectArticleContent 内容选取', () => {
       makeArticle({ description: richRss, fullContent: poorFull })
     );
 
-    expect(picked?.source).toBe('description');
-    expect(picked?.html).toBe(richRss);
+    // 两者都保留：RSS 的长正文与抓取的短段落各自都有价值
+    expect(picked?.html).toContain('正文内容');
+    expect(picked?.html).toContain('很短的一段');
+    expect(picked?.html).toContain('a.jpg');
   });
 
   it('抓取的全文明显更丰富时，优先使用全文', () => {
@@ -53,14 +55,15 @@ describe('selectArticleContent 内容选取', () => {
     expect(picked?.source).toBe('content');
   });
 
-  it('description 明显更丰富时优先于 content', () => {
+  it('没有抓取内容时，content 与 description 仍按单一来源选取', () => {
     const picked = selectArticleContent(
       makeArticle({
         content: '<p>短</p>',
         description: '<p>' + '完整描述。'.repeat(50) + '</p>',
       })
     );
-    expect(picked?.source).toBe('description');
+    // content 非空即取 content（二者通常是同一份内容的两种写法）
+    expect(picked?.source).toBe('content');
   });
 
   it('全空返回 null', () => {
