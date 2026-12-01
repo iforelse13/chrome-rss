@@ -82,10 +82,8 @@ export function relocateMetaSections(container: ParentNode): void {
   );
   if (!fileListHeading) return;
 
-  const detailHeading = headings.find(heading =>
-    (heading.textContent ?? '').trim().startsWith('详情')
-  );
-  if (!detailHeading) return;
+  // 不再要求「详情」标题存在：Readability 经常把它当噪声丢掉，
+  // 而文件清单本身仍需后移，否则会挡在正文前面。
 
   // 文件清单 = 标题 + 紧随其后的文件列表容器
   const nodesToMove: Element[] = [fileListHeading];
@@ -99,6 +97,14 @@ export function relocateMetaSections(container: ParentNode): void {
 
   const parent = fileListHeading.parentNode;
   if (!parent) return;
+
+  // 已经在末尾就不动，保证幂等
+  const lastNode = nodesToMove[nodesToMove.length - 1];
+  const isAlreadyLast =
+    lastNode === parent.lastElementChild ||
+    (!lastNode.nextElementSibling?.textContent?.trim() &&
+      !lastNode.nextElementSibling?.querySelector('img, video'));
+  if (isAlreadyLast) return;
 
   // 逐节移到整个正文（container）末尾，保证排在详情正文之后
   for (const node of nodesToMove) {

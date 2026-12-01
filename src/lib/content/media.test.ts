@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { normalizeImageHostUrl } from './media';
+import { normalizeImageHostUrl, resolveArticleUrls } from './media';
 
 describe('normalizeImageHostUrl', () => {
   it('imgur 页面链接转成直链', () => {
@@ -38,5 +38,30 @@ describe('normalizeImageHostUrl', () => {
 
   it('无效地址返回空串', () => {
     expect(normalizeImageHostUrl('not-a-url')).toBe('');
+  });
+});
+
+describe('resolveSrcset 对 data URI 的处理', () => {
+  it('含逗号的 data URI 不被拆碎', () => {
+    const c = document.createElement('div');
+    c.innerHTML = `<img srcset="data:image/webp;base64,UklGRpCG,AgBXRUJQ 1x">`;
+
+    resolveArticleUrls(c, 'https://e.test/');
+
+    const img = c.querySelector('img');
+    const srcset = img?.getAttribute('srcset') ?? '';
+    // base64 里的逗号不应被当作候选分隔符
+    expect(srcset).toContain('UklGRpCG,AgBXRUJQ');
+  });
+
+  it('普通 https srcset 正常解析', () => {
+    const c = document.createElement('div');
+    c.innerHTML = `<img srcset="a.jpg 1x, b.jpg 2x">`;
+
+    resolveArticleUrls(c, 'https://e.test/');
+
+    const srcset = c.querySelector('img')?.getAttribute('srcset') ?? '';
+    expect(srcset).toContain('https://e.test/a.jpg');
+    expect(srcset).toContain('https://e.test/b.jpg');
   });
 });

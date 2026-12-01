@@ -1,6 +1,6 @@
-import { Readability } from '@mozilla/readability';
 import { recoverLazyMedia, resolveArticleUrls } from '@/lib/content/media';
 import { sanitizeArticleHtml, stripInlineEventHandlers } from '@/lib/content/sanitize';
+import { extractArticleContent } from './readability-lenient';
 
 /**
  * Detects the character encoding from an ArrayBuffer by inspecting HTTP Content-Type
@@ -70,18 +70,19 @@ export async function fetchFullContent(url: string): Promise<string> {
   recoverLazyMedia(doc);
   resolveArticleUrls(doc, resolvedBase);
 
-  const reader = new Readability(doc, { keepClasses: false });
-  const article = reader.parse();
+  // 先用已知正文容器提取，再回退 Readability。
+  // Readability 会把「孤立标题 + 空占位块 + 大段正文」这种结构判成噪声整体丢弃，
+  // 而种子站的正文容器（如 div.intro）恰好长这样，导致标题和图片一起消失。
+  const extracted = extractArticleContent(stripInlineEventHandlers(html));
 
-  if (!article || !article.content) {
-    throw new Error('Readability could not extract article content');
+  if (!extracted.trim()) {
+    throw new Error('Could not extract article content');
   }
 
-  // Readability returns a self-contained HTML fragment; resolve any remaining relative URLs.
-  // 先清洗再赋给 innerHTML：远程内容带 onerror/onclick 时，innerHTML 赋值会让浏览器
-  // 立刻尝试编译它们，在扩展 CSP 下报 "Executing inline event handler violates ..."。
+  // 提取结果还需要解析相对链接；先清洗再赋给 innerHTML，避免远程内容里的
+  // onerror/onclick 在扩展 CSP 下触发违规。
   const wrapper = document.createElement('div');
-  wrapper.innerHTML = sanitizeArticleHtml(article.content);
+  wrapper.innerHTML = sanitizeArticleHtml(extracted);
   resolveArticleUrls(wrapper, resolvedBase);
 
   return wrapper.innerHTML;

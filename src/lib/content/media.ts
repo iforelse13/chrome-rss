@@ -69,9 +69,30 @@ export function normalizeImageHostUrl(rawUrl: string): string {
   return url.href;
 }
 
+/** 按逗号拆分 srcset，但跳过 data: URI 内部的逗号（base64 里很常见） */
+function splitSrcsetCandidates(value: string): string[] {
+  const candidates: string[] = [];
+  let current = '';
+  let inDataUri = false;
+
+  for (const char of value) {
+    if (char === ',' && !inDataUri) {
+      candidates.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+    // data: 开头的候选要到空白（描述符）结束前都算同一段
+    if (current.trimStart().toLowerCase().startsWith('data:')) {
+      inDataUri = !/\s/.test(current.replace(/^\s*data:[^,]*,/i, 'X'));
+    }
+  }
+  if (current) candidates.push(current);
+  return candidates;
+}
+
 function resolveSrcset(value: string, baseUrl: string): string {
-  return value
-    .split(',')
+  return splitSrcsetCandidates(value)
     .map(candidate => {
       const parts = candidate.trim().split(/\s+/);
       if (!parts[0]) return '';

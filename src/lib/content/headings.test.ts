@@ -60,4 +60,29 @@ describe('relocateMetaSections', () => {
     expect(filesPos).toBeGreaterThan(listPos);
     expect(html.indexOf('详情')).toBeLessThan(listPos);
   });
+
+  it('没有「详情」标题时也要把文件清单移走', () => {
+    const c = document.createElement('div');
+    c.innerHTML = `
+      <p class="article-meta-heading">文件清单</p>
+      <div><ul><li>a.mkv</li></ul></div>
+      <p>正文内容</p>`;
+
+    relocateMetaSections(c);
+
+    const html = c.innerHTML;
+    expect(html.indexOf('正文内容')).toBeLessThan(html.indexOf('文件清单'));
+  });
+
+  it('文件清单若已经在末尾则保持不动', () => {
+    const c = document.createElement('div');
+    c.innerHTML = `
+      <p>正文内容</p>
+      <p class="article-meta-heading">文件清单 文件总数：1</p>
+      <div><ul><li>a.mkv</li></ul></div>`;
+
+    const before = c.innerHTML;
+    relocateMetaSections(c);
+    expect(c.innerHTML).toBe(before);
+  });
 });
