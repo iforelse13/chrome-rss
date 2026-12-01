@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Virtuoso } from 'react-virtuoso';
-import { Star, Circle } from 'lucide-react';
+import { Star, Circle, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store';
 import {
@@ -16,6 +16,7 @@ import { getArticlePresentations } from '@/lib/ai/presentation';
 import { cn, formatRelativeTime, stripHtml, truncateText } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { pickTorrentUrl } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
 
 export const ArticleList: React.FC = () => {
@@ -579,6 +580,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
 }) => {
   const itemRef = useRef<HTMLDivElement | null>(null);
   const hasMarkedRef = useRef(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!enableAutoRead) return;
@@ -617,6 +619,8 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
   };
 
   const hasSummary = !!article.summary?.text;
+  // 列表里只做一个极轻量的种子标记，详细数据留给阅读器
+  const hasTorrent = !!pickTorrentUrl(article) || (article.magnets?.length ?? 0) > 0;
   
   const description = article.description || article.content || '';
   const plainText = stripHtml(description);
@@ -672,6 +676,22 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
               <>
                 <span>•</span>
                 <span className="truncate">{article.author}</span>
+              </>
+            )}
+            {hasTorrent && (
+              <>
+                <span>•</span>
+                <span
+                  className="inline-flex items-center gap-0.5 flex-shrink-0"
+                  title={t('articleReader.containsTorrent')}
+                >
+                  <Download className="w-3 h-3 text-primary-600" />
+                  {article.seeders !== undefined && (
+                    <span className={article.seeders >= 10 ? 'text-green-600' : ''}>
+                      {article.seeders}
+                    </span>
+                  )}
+                </span>
               </>
             )}
           </div>

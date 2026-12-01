@@ -119,7 +119,16 @@
     "fetchingFullContent": "Fetching...",
     "fullContentFetched": "Full Content",
     "fullContentError": "Fetch failed, please try again",
-    "refetchFullContent": "Refresh Full Content"
+    "refetchFullContent": "Refresh Full Content",
+    "downloadTorrent": "Download Torrent",
+    "copyMagnet": "Copy Magnet Link",
+    "magnetCopied": "Copied",
+    "magnetCopyFailed": "Copy Failed",
+    "seeders": "Seeders",
+    "leechers": "Leechers",
+    "torrentSize": "Size",
+    "torrentCategory": "Category",
+    "containsTorrent": "Has torrent attachment"
   },
   "addFeed": {
     "title": "Add new feed",

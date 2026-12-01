@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+<channel>
+<title>magnet 测试源</title><link>https://example.test</link>
+<item>
+  <title>某番 - 01</title>
+  <link>https://example.test/view/1</link>
+  <guid>https://example.test/view/1</guid>
+  <pubDate>Mon, 01 Dec 2026 10:00:00 +0000</pubDate>
+  <description><![CDATA[<p>下载：<a href="magnet:?xt=urn:btih:ABCDEF1234567890ABCDEF1234567890ABCDEF12">磁力</a> 或 <a href="magnet:?xt=urn:btih:1111111111111111111111111111111111111111">备用</a></p>]]></description>
+</item>
+<item>
+  <title>某番 - 02（无附件）</title>
+  <link>https://example.test/view/2</link>
+  <guid>https://example.test/view/2</guid>
+</item>
+</channel>
+</rss>

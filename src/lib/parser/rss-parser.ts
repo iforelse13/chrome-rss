@@ -1,4 +1,4 @@
-import type { RSSFeed, RSSItem } from '@/types';
+import type { FeedEnclosure, RSSFeed, RSSItem } from '@/types';
 
 interface XmlNode {
   name: string;
@@ -74,6 +74,7 @@ export class RSSParser {
       author: author || undefined,
       pubDate,
       guid,
+      ...extractAttachments(item, { link, description, content }),
     };
   }
 
@@ -128,8 +129,119 @@ export class RSSParser {
       author: author || undefined,
       pubDate,
       guid,
+      ...extractAttachments(entry, { link, description, content }),
     };
   }
+}
+
+const TORRENT_MIME = 'application/x-bittorrent';
+const MAGNET_PATTERN = /magnet:\?xt=urn:btih:[a-zA-Z0-9]+[^"'\s<>]*/gi;
+const TORRENT_URL_PATTERN = /\.torrent(?:[?#].*)?$/i;
+
+/**
+ * 从 <enclosure> / Atom <link rel="enclosure"> / 正文 magnet / .torrent 链接
+ * 汇总出一条条目携带的下载附件。
+ */
+function extractAttachments(
+  node: XmlNode,
+  source: { link?: string; description?: string; content?: string }
+): Partial<RSSItem> {
+  const enclosures = collectEnclosures(node);
+  const infoHash = getTextContent(findChild(node, 'nyaa:infohash'))?.toLowerCase();
+
+  // 有些站把 .torrent 直接放在 <link> 里（nyaa.si），没有 enclosure
+  if (enclosures.length === 0 && source.link && TORRENT_URL_PATTERN.test(source.link)) {
+    enclosures.push({ url: source.link, type: TORRENT_MIME });
+  }
+
+  const magnets = collectMagnets(
+    [source.description, source.content],
+    enclosures.some(enclosure => enclosure.type === TORRENT_MIME) ? infoHash : undefined
+  );
+
+  const seeders = toFiniteNumber(getTextContent(findChild(node, 'nyaa:seeders')));
+  const leechers = toFiniteNumber(getTextContent(findChild(node, 'nyaa:leechers')));
+  const category =
+    getTextContent(findChild(node, 'nyaa:category')) ||
+    getTextContent(findChild(node, 'category'));
+  const size = getTextContent(findChild(node, 'nyaa:size'));
+
+  return {
+    // 无附件时不写入字段，避免给普通 feed 的条目加无意义的空数组
+    enclosures: enclosures.length > 0 ? enclosures : undefined,
+    magnets,
+    seeders,
+    leechers,
+    infoHash,
+    category,
+    size,
+  };
+}
+
+function collectEnclosures(node: XmlNode): FeedEnclosure[] {
+  const enclosures: FeedEnclosure[] = [];
+
+  for (const child of findChildren(node, 'enclosure')) {
+    const url = child.attributes.url?.trim();
+    if (!url) continue;
+    const enclosure: FeedEnclosure = { url };
+    const type = child.attributes.type?.trim();
+    if (type) enclosure.type = type;
+    const length = toFiniteNumber(child.attributes.length);
+    if (length !== undefined) enclosure.length = length;
+    const title = child.attributes.title?.trim();
+    if (title) enclosure.title = title;
+    enclosures.push(enclosure);
+  }
+
+  // Atom: <link rel="enclosure" href="..." type="..." length="..."/>
+  for (const linkNode of findChildren(node, 'link')) {
+    if (linkNode.attributes.rel !== 'enclosure') continue;
+    const url = linkNode.attributes.href?.trim();
+    if (!url) continue;
+    const enclosure: FeedEnclosure = { url };
+    const type = linkNode.attributes.type?.trim();
+    if (type) enclosure.type = type;
+    const length = toFiniteNumber(linkNode.attributes.length);
+    if (length !== undefined) enclosure.length = length;
+    const title = linkNode.attributes.title?.trim();
+    if (title) enclosure.title = title;
+    enclosures.push(enclosure);
+  }
+
+  return enclosures;
+}
+
+function collectMagnets(htmlParts: (string | undefined)[], infoHash?: string): string[] {
+  const seen = new Set<string>();
+  const magnets: string[] = [];
+
+  const add = (value: string) => {
+    const key = value.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    magnets.push(value);
+  };
+
+  for (const html of htmlParts) {
+    if (!html) continue;
+    for (const match of html.matchAll(MAGNET_PATTERN)) {
+      add(match[0]);
+    }
+  }
+
+  // nyaa.si 只给 infoHash，不给 magnet，这里补一条
+  if (infoHash) {
+    add(`magnet:?xt=urn:btih:${infoHash}`);
+  }
+
+  return magnets;
+}
+
+function toFiniteNumber(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number(value.trim());
+  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 function parseXmlDocument(xml: string): XmlNode {

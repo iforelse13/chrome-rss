@@ -180,6 +180,15 @@ export interface Article {
   summary?: ArticleSummary;
   createdAt: number;
   fullContent?: string;
+  /** 种子等附件（来自 RSS enclosure，或从 .torrent 链接推断） */
+  enclosures?: FeedEnclosure[];
+  /** 磁力链接，已去重；无则为空数组 */
+  magnets?: string[];
+  seeders?: number;
+  leechers?: number;
+  infoHash?: string;
+  category?: string;
+  size?: string;
 }
 
 export interface Digest {
@@ -305,6 +314,15 @@ export interface RSSFeed {
   items: RSSItem[];
 }
 
+/** RSS/Atom 附件。种子站通常用它挂 .torrent 文件。 */
+export interface FeedEnclosure {
+  url: string;
+  type?: string;
+  /** 字节数；未知则为 undefined */
+  length?: number;
+  title?: string;
+}
+
 export interface RSSItem {
   title: string;
   link: string;
@@ -313,6 +331,20 @@ export interface RSSItem {
   author?: string;
   pubDate?: string;
   guid?: string;
+  /** 附件列表；没有附件时为 undefined */
+  enclosures?: FeedEnclosure[];
+  /** 正文中的磁力链接，已去重；无则为空数组 */
+  magnets?: string[];
+  /** 做种数（nyaa 等站提供） */
+  seeders?: number;
+  /** 下载中数 */
+  leechers?: number;
+  /** BitTorrent infoHash（小写十六进制） */
+  infoHash?: string;
+  /** 站点给出的分类名 */
+  category?: string;
+  /** 站点给出的人类可读大小，如 "1.8 GiB" */
+  size?: string;
 }
 
 // UI State types

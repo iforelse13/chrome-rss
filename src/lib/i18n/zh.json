@@ -119,7 +119,16 @@
     "fetchingFullContent": "获取中...",
     "fullContentFetched": "已获取全文",
     "fullContentError": "获取失败，请重试",
-    "refetchFullContent": "重新获取全文"
+    "refetchFullContent": "重新获取全文",
+    "downloadTorrent": "下载种子",
+    "copyMagnet": "复制磁力链接",
+    "magnetCopied": "已复制",
+    "magnetCopyFailed": "复制失败",
+    "seeders": "做种",
+    "leechers": "下载中",
+    "torrentSize": "大小",
+    "torrentCategory": "分类",
+    "containsTorrent": "含种子附件"
   },
   "addFeed": {
     "title": "添加新订阅源",

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:nyaa="https://nyaa.si/xmlns/nyaa" version="2.0">
+	<channel>
+		<title>Nyaa - Home - Torrent File RSS</title>
+		<description>RSS Feed for Home</description>
+		<link>https://nyaa.si/</link>
+		<item>
+			<title>Futsutsuka.na.Akujo.de.wa.Gozaimasu.ga.Suuguu.Chouso.Torikae.Den.2026.S01E05.MULTI.1080p.BDRip</title>
+			<link>https://nyaa.si/download/2192336.torrent</link>
+			<guid isPermaLink="true">https://nyaa.si/view/2192336</guid>
+			<pubDate>Tue, 01 Dec 2026 09:02:40 -0000</pubDate>
+			<nyaa:seeders>13</nyaa:seeders>
+			<nyaa:leechers>14</nyaa:leechers>
+			<nyaa:downloads>26</nyaa:downloads>
+			<nyaa:infoHash>f026a082f2a126a874e99f9aa24adae03f89cc09</nyaa:infoHash>
+			<nyaa:categoryId>1_2</nyaa:categoryId>
+			<nyaa:category>Anime - English-translated</nyaa:category>
+			<nyaa:size>1.8 GiB</nyaa:size>
+			<nyaa:comments>1</nyaa:comments>
+			<nyaa:trusted>No</nyaa:trusted>
+			<nyaa:remake>No</nyaa:remake>
+			<description><![CDATA[<a href="https://nyaa.si/view/2192336">#2192336 | title</a> | 1.8 GiB | Anime - English-translated]]></description>
+		</item>
+	</channel>
+</rss>

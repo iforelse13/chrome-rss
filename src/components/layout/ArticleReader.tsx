@@ -17,6 +17,7 @@ import type {
 } from '@/types';
 import { enableImageReferer } from '@/lib/chrome/image-referer';
 import { fetchFullContent } from '@/lib/fetcher/full-content-fetcher';
+import { TorrentActions } from '@/components/feed/TorrentActions';
 
 const FONT_SIZE_OPTIONS: { value: Settings['fontSize']; tKey: string }[] = [
   { value: 'small', tKey: 'settings.fontSizeSmall' },
@@ -874,6 +875,8 @@ export const ArticleReader: React.FC = () => {
         <div
           className={`mx-auto w-full px-6 py-10 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'standard']}`}
         >
+          <TorrentActions article={article} />
+
           {translationInfo && (
             <div className="mb-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:border-blue-900/60 dark:bg-blue-900/20 dark:text-blue-300">
               {translationInfo}
