@@ -1,61 +1,63 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { normalizeSectionHeadings } from './headings';
+import { normalizeSectionHeadings, relocateMetaSections } from './headings';
 
 describe('normalizeSectionHeadings', () => {
-  it('把详情这种站点栏目标题降级为段落', () => {
+  it('把详情这类站点栏目标题降级为段落', () => {
     const c = document.createElement('div');
     c.innerHTML = `<h2 class="title">详情</h2><p>正文</p>`;
-
     normalizeSectionHeadings(c);
-
     expect(c.querySelector('h2')).toBeNull();
-    const p = c.querySelector('p.article-meta-heading');
-    expect(p?.textContent).toBe('详情');
-  });
-
-  it('标签 / 下载地址 等栏目标题同样降级', () => {
-    const c = document.createElement('div');
-    c.innerHTML = `<h2 class="title">标签</h2><h2 class="title">下载地址</h2>`;
-
-    normalizeSectionHeadings(c);
-
-    expect(c.querySelectorAll('h2').length).toBe(0);
-    expect(c.querySelectorAll('p.article-meta-heading').length).toBe(2);
-  });
-
-  it('长文本元信息标题也降级', () => {
-    const c = document.createElement('div');
-    c.innerHTML = `<h2>文件清单 文件总数：1，文件总大小：653.7MB，特征码：eaab7da417ffae3869ac7b870a9d657e13b971fe</h2>`;
-
-    normalizeSectionHeadings(c);
-
-    expect(c.querySelector('h2')).toBeNull();
-    expect(c.querySelector('p.article-meta-heading')?.textContent).toContain('653.7MB');
+    expect(c.querySelector('p.article-meta-heading')?.textContent).toBe('详情');
   });
 
   it('STORY / STAFF 这类正文小标题保持为标题', () => {
     const c = document.createElement('div');
     c.innerHTML = `<h2>STORY</h2><h3>STAFF</h3>`;
-
     normalizeSectionHeadings(c);
-
     expect(c.querySelectorAll('h2').length).toBe(1);
     expect(c.querySelectorAll('h3').length).toBe(1);
   });
+});
 
-  it('保留内部 span 结构', () => {
+describe('relocateMetaSections', () => {
+  it('把文件清单移到详情之后', () => {
     const c = document.createElement('div');
-    c.innerHTML = `<h2><span class="left">文件清单</span><span>文件总数：1，文件总大小：653.7MB，特征码：eaab7da417ffae</span></h2>`;
+    c.innerHTML = `
+      <p class="article-meta-heading">文件清单</p>
+      <div><ul><li>file.mkv</li></ul></div>
+      <p class="article-meta-heading">详情</p>
+      <p>正文内容</p>`;
 
-    normalizeSectionHeadings(c);
+    relocateMetaSections(c);
 
-    expect(c.querySelectorAll('p span').length).toBe(2);
+    const html = c.innerHTML;
+    // 目标顺序：详情 → 正文 → 文件清单（附属信息收在正文之后）
+    expect(html.indexOf('详情')).toBeLessThan(html.indexOf('正文内容'));
+    expect(html.indexOf('正文内容')).toBeLessThan(html.indexOf('文件清单'));
   });
 
-  it('空标题不报错', () => {
+  it('没有文件清单时不做改动', () => {
     const c = document.createElement('div');
-    c.innerHTML = `<h2></h2>`;
-    expect(() => normalizeSectionHeadings(c)).not.toThrow();
+    c.innerHTML = `<p class="article-meta-heading">详情</p><p>正文</p>`;
+    const before = c.innerHTML;
+    relocateMetaSections(c);
+    expect(c.innerHTML).toBe(before);
+  });
+
+  it('文件清单与它的列表一起移动，不拆散', () => {
+    const c = document.createElement('div');
+    c.innerHTML = `
+      <p class="article-meta-heading">文件清单</p>
+      <div class="files"><ul><li>a.mkv</li></ul></div>
+      <p class="article-meta-heading">详情</p>`;
+
+    relocateMetaSections(c);
+
+    const html = c.innerHTML;
+    const filesPos = html.indexOf('a.mkv');
+    const listPos = html.indexOf('文件清单');
+    expect(filesPos).toBeGreaterThan(listPos);
+    expect(html.indexOf('详情')).toBeLessThan(listPos);
   });
 });

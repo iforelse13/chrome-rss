@@ -9,7 +9,7 @@ import { recoverLazyMedia, resolveArticleUrls } from './media';
 import { sanitizeArticleHtml } from './sanitize';
 import { stripTrackerNoise } from './tracker-filter';
 import { unprotectCloudflareEmails } from './email-protection';
-import { normalizeSectionHeadings } from './headings';
+import { normalizeSectionHeadings, relocateMetaSections } from './headings';
 
 // 3: 还原 Cloudflare 混淆邮箱；tracker 噪音识别补充 annonuce 拼写与相邻裸链接块
 export const ARTICLE_DOCUMENT_PIPELINE_VERSION = 3;
@@ -236,6 +236,8 @@ export async function buildArticleDocument(article: Article): Promise<ArticleDoc
   // 「文件清单 + 文件总数 + 特征码」这类标题与元信息混排的标题降级为段落，
   // 否则整行会按 h2 字号显示
   normalizeSectionHeadings(container);
+  // 「文件清单」是附属信息，移到正文之后，避免打断阅读
+  relocateMetaSections(container);
   const mediaStats = recoverLazyMedia(container);
   if (article.link) resolveArticleUrls(container, article.link);
   // 恢复懒加载媒体、解析相对链接可能引入新属性，收尾再洗一次

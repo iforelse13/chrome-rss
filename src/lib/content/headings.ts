@@ -62,3 +62,49 @@ export function normalizeSectionHeadings(container: ParentNode): void {
     heading.replaceWith(paragraph);
   }
 }
+
+/** 需要排在正文之后的附属栏目（详情区之前） */
+const TRAILING_SECTION_LABEL = '文件清单';
+
+/**
+ * 把「文件清单」连同它的文件列表整体移到「详情」之后。
+ *
+ * 详情页的 DOM 顺序常常是：文件清单 → 详情 → 正文，
+ * 阅读时先看到文件清单会打断正文，因此调整成 详情 → 正文 → 文件清单。
+ */
+export function relocateMetaSections(container: ParentNode): void {
+  const headings = Array.from(
+    container.querySelectorAll<HTMLElement>('p.article-meta-heading')
+  );
+
+  const fileListHeading = headings.find(heading =>
+    (heading.textContent ?? '').trim().startsWith(TRAILING_SECTION_LABEL)
+  );
+  if (!fileListHeading) return;
+
+  const detailHeading = headings.find(heading =>
+    (heading.textContent ?? '').trim().startsWith('详情')
+  );
+  if (!detailHeading) return;
+
+  // 文件清单 = 标题 + 紧随其后的文件列表容器
+  const nodesToMove: Element[] = [fileListHeading];
+  const listSibling = fileListHeading.nextElementSibling;
+  if (listSibling && listSibling.querySelector('li, ul, ol')) {
+    nodesToMove.push(listSibling);
+  }
+
+  // 收尾的空 div（详情页常用占位分隔）一并带走
+  const spacer = (nodesToMove[nodesToMove.length - 1].nextElementSibling ?? null);
+
+  const parent = fileListHeading.parentNode;
+  if (!parent) return;
+
+  // 逐节移到整个正文（container）末尾，保证排在详情正文之后
+  for (const node of nodesToMove) {
+    parent.appendChild(node);
+  }
+  if (spacer && !spacer.textContent?.trim() && !spacer.querySelector('img, video')) {
+    parent.appendChild(spacer);
+  }
+}

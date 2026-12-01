@@ -452,6 +452,21 @@ export const ArticleReader: React.FC = () => {
         }
       }
 
+      // 内嵌的 data: 图片是一次性解码的，重设 src 往往能让它重新走一遍解码。
+      // 这类图不存在网络问题，失败多半是解码时序或内存瞬时不足，
+      // 因此重试一次再判定，避免大体积 base64 图片被误标为失效。
+      if (isInlineImage && !imageRefererRetriesRef.current.has(src)) {
+        imageRefererRetriesRef.current.add(src);
+        const originalSrc = target.getAttribute('src') ?? '';
+        const originalSrcset = target.getAttribute('srcset');
+        target.removeAttribute('src');
+        requestAnimationFrame(() => {
+          if (originalSrcset) target.setAttribute('srcset', originalSrcset);
+          target.setAttribute('src', originalSrc);
+        });
+        return;
+      }
+
       setFailedImages(previous => ({ ...previous, [src]: target.alt || '' }));
       failedImageSrcsRef.current.add(src);
       target.classList.add('article-image-failed');
