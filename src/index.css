@@ -68,6 +68,22 @@
     @apply text-lg;
   }
 
+  /* 由 h2/h3 降级而来的元信息段落（文件清单、文件总数、特征码等）。
+     原站点用小字号类压小，Readability 去类名后需要这里接管。 */
+  .article-content .article-meta-heading {
+    @apply my-2 text-sm font-medium text-gray-500 dark:text-gray-400;
+  }
+
+  /* 文件清单里的每个文件：图标与文件名并排 */
+  .article-content .article-meta-heading + div li,
+  .article-content ul li:has(> img) {
+    @apply flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300;
+  }
+
+  .article-content ul li > img {
+    @apply mt-1 h-4 w-4 flex-shrink-0;
+  }
+
   /* 覆盖 p 的通用规则，确保前12个段落使用紧凑间距 */
   .article-content > p:nth-child(-n+12) {
     margin-top: 0.25rem !important;

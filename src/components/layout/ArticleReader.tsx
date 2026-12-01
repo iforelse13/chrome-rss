@@ -416,11 +416,30 @@ export const ArticleReader: React.FC = () => {
         imageRefererRetriesRef.current.add(src);
         try {
           await enableImageReferer(src, article.link);
-          target.removeAttribute('srcset');
-          target.removeAttribute('src');
-          requestAnimationFrame(() => {
-            target.src = src;
-          });
+          // 用独立的探针 img 验证，不破坏正文里这个元素的状态。
+          // 之前直接 removeAttribute('src') 再恢复，会让元素短暂进入
+          // 无 src 状态；若此时 React 重渲染换掉节点，新节点会因
+          // 「已重试过」而直接判失败，出现图明明 200 却显示失败的情况。
+          const probe = new Image();
+          probe.decoding = 'async';
+          if (target.srcset) probe.srcset = target.srcset;
+          probe.src = src;
+          probe.onload = () => {
+            target.classList.remove('article-image-failed');
+            failedImageSrcsRef.current.delete(src);
+            setFailedImages(previous => {
+              if (!(src in previous)) return previous;
+              const next = { ...previous };
+              delete next[src];
+              return next;
+            });
+          };
+          probe.onerror = () => {
+            // 补 Referer 之后仍然加载不出来，才判定为真的失败
+            setFailedImages(previous => ({ ...previous, [src]: target.alt || '' }));
+            failedImageSrcsRef.current.add(src);
+            target.classList.add('article-image-failed');
+          };
           return;
         } catch (error) {
           console.error('Failed to enable image referer fallback:', error);
