@@ -139,11 +139,6 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
           </span>
         )}
         {size && <span>{size}</span>}
-        {article.category && (
-          <span className="truncate" title={article.category}>
-            {article.category}
-          </span>
-        )}
       </div>
     </div>
   );

@@ -72,9 +72,12 @@
      原站点用小字号类压小，Readability 去类名后需要这里接管。 */
   .article-content .article-meta-heading {
     @apply my-2 text-sm font-medium text-gray-500 dark:text-gray-400;
-    /* 用短分割线把「文件清单」这类附属信息与正文分开，宽度不铺满 */
-    @apply border-t border-gray-200 pt-3 dark:border-gray-800;
-    width: 50%;
+  }
+
+  /* 只在「文件清单」这类带统计信息的分组前加短分割线；
+     单纯栏目名（详情、标签等）不加线，避免正文开头出现悬空的横线。 */
+  .article-content .article-meta-heading:has(~ div li) {
+    @apply mt-6 border-t border-gray-200 pt-3 dark:border-gray-800;
   }
 
   /* 文件清单里的每个文件：图标与文件名并排 */

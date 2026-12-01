@@ -747,7 +747,7 @@ export const ArticleReader: React.FC = () => {
                   {article.title}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span>{formatRelativeTime(article.pubDate)}</span>
@@ -768,7 +768,7 @@ export const ArticleReader: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white/60 p-1 dark:border-gray-700 dark:bg-gray-900/40">
+            <div className="mx-auto flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white/60 p-1 dark:border-gray-700 dark:bg-gray-900/40">
               {!settings?.enableTranslation && (
                 <Button
                   variant="ghost"
@@ -922,10 +922,9 @@ export const ArticleReader: React.FC = () => {
                 <ExternalLink className="h-4 w-4" />
                 {t('articleReader.openOriginal')}
               </Button>
-            </div>
 
-            {/* 下载附件单独放在工具栏框之后，不并入同一个框 */}
-            <TorrentActions article={article} />
+              <TorrentActions article={article} />
+            </div>
           </div>
         </div>
       </header>

@@ -161,6 +161,14 @@ export function stripTrackerNoise(html: string): string {
     stripTrackerLinesFromTextNode(textNode);
   }
 
+  // 属性里残留的 tracker 地址（Readability 常把地址抄进 title）
+  for (const element of Array.from(template.content.querySelectorAll('[title]'))) {
+    const title = element.getAttribute('title')?.trim() ?? '';
+    if (title && TRACKER_LINE_PATTERN.test(title.replace(/\s+/g, ' '))) {
+      element.removeAttribute('title');
+    }
+  }
+
   // 清掉因为删元素留下的空段落
   for (const element of Array.from(template.content.querySelectorAll('p, div, li, span'))) {
     if (!element.textContent?.trim() && !element.querySelector('img, video, audio, iframe, br')) {
