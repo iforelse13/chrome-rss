@@ -215,6 +215,9 @@ export const ArticleReader: React.FC = () => {
   const [translationView, setTranslationView] = useState<'original' | 'translated' | 'bilingual'>('original');
   const [failedImages, setFailedImages] = useState<Record<string, string>>({});
   const imageRefererRetriesRef = useRef<Set<string>>(new Set());
+  // 记录已确认加载失败的图片地址。重渲染会替换掉 DOM 元素、丢失失败样式，
+  // 靠这个集合在新元素挂载时立刻补回失败态。
+  const failedImageSrcsRef = useRef<Set<string>>(new Set());
   const contentRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -232,6 +235,7 @@ export const ArticleReader: React.FC = () => {
     setTranslationView(settings?.defaultTranslationView ?? 'original');
     setFailedImages({});
     imageRefererRetriesRef.current.clear();
+    failedImageSrcsRef.current.clear();
   }, [uiState.selectedArticleId]);
 
   useEffect(() => {
@@ -390,6 +394,7 @@ export const ArticleReader: React.FC = () => {
       const src = image.currentSrc || image.src;
       image.classList.remove('article-image-failed');
       if (!src) return;
+      failedImageSrcsRef.current.delete(src);
       setFailedImages(previous => {
         if (!(src in previous)) return previous;
         const next = { ...previous };
@@ -423,6 +428,7 @@ export const ArticleReader: React.FC = () => {
       }
 
       setFailedImages(previous => ({ ...previous, [src]: target.alt || '' }));
+      failedImageSrcsRef.current.add(src);
       target.classList.add('article-image-failed');
     };
     const handleImageClick = (event: Event) => {
@@ -444,9 +450,15 @@ export const ArticleReader: React.FC = () => {
       image.addEventListener('keydown', handleImageKeyDown);
       image.addEventListener('error', handleImageError);
       image.addEventListener('load', handleImageLoad);
+
+      const src = image.currentSrc || image.src;
       // 复用时图片可能已经加载完成，此时不会再触发 load
       if (image.complete && image.naturalWidth > 0) {
         clearFailedState(image);
+      } else if (src && failedImageSrcsRef.current.has(src)) {
+        // 之前已确认失败的图，重渲染换成了新元素、失败类丢了，
+        // 这里立刻补回去，避免它先按 w-full 大图铺开再被标记。
+        image.classList.add('article-image-failed');
       }
     });
 
@@ -1014,7 +1026,16 @@ export const ArticleReader: React.FC = () => {
                     <button onClick={() => window.open(src, '_blank')} className="underline">打开原图</button>
                     <button onClick={() => {
                       const image = contentRef.current?.querySelector<HTMLImageElement>(`img[src="${CSS.escape(src)}"]`);
-                      if (image) image.src = src;
+                      // 必须同时清掉两个 ref，否则重试会被「已重试过」的判断挡住
+                      imageRefererRetriesRef.current.delete(src);
+                      failedImageSrcsRef.current.delete(src);
+                      if (image) {
+                        image.classList.remove('article-image-failed');
+                        image.removeAttribute('src');
+                        requestAnimationFrame(() => {
+                          image.src = src;
+                        });
+                      }
                       setFailedImages(previous => {
                         const next = { ...previous };
                         delete next[src];

@@ -153,8 +153,10 @@
     @apply rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-gray-100 transition-colors hover:border-white/30 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-primary-400/60 dark:border-white/15 dark:bg-white/10 dark:hover:border-white/25 dark:hover:bg-white/20;
   }
 
-  .article-image-failed {
-    /* 加载失败的图缩小成一个小占位块，不要撑满正文宽度 */
+  /* 用 .article-image.article-image-failed 提高优先级，
+     确保它一定覆盖 .article-image 的 w-full，而不依赖规则书写顺序。
+     否则加载失败的图会被 w-full 撑满正文宽度。 */
+  .article-image.article-image-failed {
     @apply my-3 inline-block h-10 w-10 rounded border border-dashed border-orange-400 bg-orange-50 object-contain p-1 opacity-40 dark:bg-orange-950/20;
   }
 
