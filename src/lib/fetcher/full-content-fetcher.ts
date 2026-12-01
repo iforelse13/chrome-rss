@@ -32,6 +32,10 @@ function detectEncoding(buffer: ArrayBuffer, contentType: string): string {
  */
 export async function fetchFullContent(url: string): Promise<string> {
   const response = await fetch(url, {
+    // 带上 cookie：miobt 这类站点会先用 302 把请求引到 /public/html/start/
+    // 并下发 return_url cookie，不带 cookie 时永远拿不到详情正文，
+    // 表现就是「有的文章信息抓不全」。扩展已有 <all_urls> 权限。
+    credentials: 'include',
     headers: { Accept: 'text/html,application/xhtml+xml' },
   });
 

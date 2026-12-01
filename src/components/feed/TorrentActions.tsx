@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp, Check, Copy, Download } from 'lucide-react';
-import type { Article } from '@/types';
+import { Check, Copy, Download, ChevronDown } from 'lucide-react';
+import type { Article, FeedEnclosure } from '@/types';
 import { Button } from '@/components/ui/Button';
 import {
   copyText,
   downloadTorrent,
   formatFileSize,
   pickTorrentUrl,
+  sanitizeTorrentFilename,
 } from '@/lib/chrome/torrent';
 import { cn } from '@/lib/utils';
 
@@ -15,21 +16,41 @@ interface TorrentActionsProps {
   article: Article;
 }
 
+const TORRENT_MIME = 'application/x-bittorrent';
+const TORRENT_EXT_PATTERN = /\.torrent(?:[?#].*)?$/i;
+
+/** 挑出所有可下载的种子附件 */
+function collectTorrents(article: Article): FeedEnclosure[] {
+  const enclosures = article.enclosures ?? [];
+  const torrents = enclosures.filter(
+    enclosure =>
+      enclosure.type?.toLowerCase() === TORRENT_MIME ||
+      TORRENT_EXT_PATTERN.test(enclosure.url)
+  );
+
+  if (torrents.length > 0) return torrents;
+
+  // nyaa 那种把 .torrent 放在 <link> 里的情况，由 pickTorrentUrl 兜底
+  const fallback = pickTorrentUrl(article);
+  return fallback ? [{ url: fallback, type: TORRENT_MIME }] : [];
+}
+
 /**
  * 种子下载条。
  *
- * 视觉上参考 Feedbro 的 enclosure caption：单行、紧凑、不抢正文视觉，
- * 但把「下载」和「复制磁力」做成明确按钮，因为这里的目标是高效挑种子。
+ * 视觉上参考 Feedbro 的 enclosure caption：紧凑、不抢正文视觉。
+ * 单个附件直接下载；多个附件给出下拉选择。
  */
 export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
   const { t } = useTranslation();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const torrentUrl = pickTorrentUrl(article);
+  const torrents = collectTorrents(article);
   const magnet = article.magnets?.[0];
-  const size = article.size ?? formatFileSize(article.enclosures?.[0]?.length);
+  const size = article.size ?? formatFileSize(torrents[0]?.length);
 
-  if (!torrentUrl && !magnet) return null;
+  if (torrents.length === 0 && !magnet) return null;
 
   const handleCopy = async () => {
     if (!magnet) return;
@@ -38,18 +59,56 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
     window.setTimeout(() => setCopyState('idle'), 2000);
   };
 
+  const handleDownload = (enclosure: FeedEnclosure) => {
+    downloadTorrent(enclosure.url, enclosure.title || article.title);
+    setMenuOpen(false);
+  };
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800/60">
-      {torrentUrl && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => downloadTorrent(torrentUrl, article.title)}
-          className="gap-1"
-        >
-          <Download className="h-4 w-4" />
-          {t('articleReader.downloadTorrent')}
-        </Button>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      {torrents.length > 0 && (
+        <div className="relative">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (torrents.length === 1) {
+                handleDownload(torrents[0]);
+              } else {
+                setMenuOpen(open => !open);
+              }
+            }}
+            className="gap-1"
+          >
+            <Download className="h-4 w-4" />
+            {t('articleReader.downloadAttachment')}
+            {torrents.length > 1 && <ChevronDown className="h-3 w-3" />}
+          </Button>
+
+          {menuOpen && torrents.length > 1 && (
+            <div className="absolute left-0 top-full z-20 mt-1 min-w-[240px] rounded-md border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+              {torrents.map(enclosure => {
+                const label = enclosure.title || sanitizeTorrentFilename(article.title);
+                const enclosureSize = formatFileSize(enclosure.length);
+                return (
+                  <button
+                    key={enclosure.url}
+                    onClick={() => handleDownload(enclosure)}
+                    className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+                  >
+                    <Download className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
+                    <span className="flex-1 break-all">
+                      {label}
+                      {enclosureSize && (
+                        <span className="ml-1 text-xs text-gray-500">({enclosureSize})</span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       {magnet && (
@@ -69,21 +128,14 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
         {article.seeders !== undefined && (
-          <span className="inline-flex items-center gap-0.5" title={t('articleReader.seeders')}>
-            <ArrowUp
+          <span className="inline-flex items-center gap-0.5">
+            <span
               className={cn(
-                'h-3 w-3',
-                // 做种多的更可靠，给一点视觉提示
-                article.seeders >= 10 ? 'text-green-600' : 'text-gray-400'
+                'inline-block h-2 w-2 rounded-full',
+                article.seeders >= 10 ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
               )}
             />
-            {article.seeders}
-          </span>
-        )}
-        {article.leechers !== undefined && (
-          <span className="inline-flex items-center gap-0.5" title={t('articleReader.leechers')}>
-            <ArrowDown className="h-3 w-3 text-gray-400" />
-            {article.leechers}
+            {t('articleReader.seeders')} {article.seeders}
           </span>
         )}
         {size && <span>{size}</span>}

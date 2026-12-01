@@ -747,11 +747,24 @@ export const ArticleReader: React.FC = () => {
                   {article.title}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span>{formatRelativeTime(article.pubDate)}</span>
                 </div>
+                {articleDocument && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-gray-800">
+                      完整度：{articleDocument.completeness.level === 'high' ? '高' : articleDocument.completeness.level === 'medium' ? '中' : '低'}
+                    </span>
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-gray-800">
+                      来源：{articleDocument.source === 'fullContent' ? '抓取全文' : articleDocument.source === 'content' ? 'RSS 正文' : 'RSS 摘要'}
+                    </span>
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-gray-800">
+                      图片：{articleDocument.completeness.imageCount}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -910,6 +923,9 @@ export const ArticleReader: React.FC = () => {
                 {t('articleReader.openOriginal')}
               </Button>
             </div>
+
+            {/* 下载附件单独放在工具栏框之后，不并入同一个框 */}
+            <TorrentActions article={article} />
           </div>
         </div>
       </header>
@@ -918,24 +934,6 @@ export const ArticleReader: React.FC = () => {
         <div
           className={`mx-auto w-full px-6 py-10 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'standard']}`}
         >
-          {/* 附件与内容元信息集中在正文之前的一块区域，和正文用分隔线隔开 */}
-          <div className="mb-6 space-y-3 border-b border-gray-200 pb-5 dark:border-gray-800">
-            <TorrentActions article={article} />
-
-            {articleDocument && (
-              <div className="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                  完整度：{articleDocument.completeness.level === 'high' ? '高' : articleDocument.completeness.level === 'medium' ? '中' : '低'}
-                </span>
-                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                  来源：{articleDocument.source === 'fullContent' ? '抓取全文' : articleDocument.source === 'content' ? 'RSS 正文' : 'RSS 摘要'}
-                </span>
-                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                  图片：{articleDocument.completeness.imageCount}
-                </span>
-              </div>
-            )}
-          </div>
 
           {translationInfo && (
             <div className="mb-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:border-blue-900/60 dark:bg-blue-900/20 dark:text-blue-300">

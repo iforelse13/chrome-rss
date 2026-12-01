@@ -135,7 +135,8 @@
     "imagesFailedHint": "These images failed to load. If they open fine in a normal browser tab, use \"Open in new tab\".",
     "favorite": "Favorite",
     "openOriginal": "Open Original",
-    "enableTranslation": "Enable Translation"
+    "enableTranslation": "Enable Translation",
+    "downloadAttachment": "Download"
   },
   "addFeed": {
     "title": "Add new feed",
