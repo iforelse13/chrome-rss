@@ -16,7 +16,8 @@ const ALLOWED_ATTR = [
 ];
 
 const URI_ATTRIBUTES = ['href', 'src', 'poster'];
-const SAFE_URI_PATTERN = /^(?:https?:|data:image\/|blob:|#|\/|\.\/|\.\.\/)/i;
+// mailto: 允许保留 —— 稿件里的反馈邮箱还原后需要可点击
+const SAFE_URI_PATTERN = /^(?:https?:|mailto:|data:image\/|blob:|#|\/|\.\/|\.\.\/)/i;
 
 function removeUnsafeUris(node: Element): void {
   for (const attribute of URI_ATTRIBUTES) {

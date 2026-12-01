@@ -120,7 +120,7 @@
     "fullContentFetched": "已获取全文",
     "fullContentError": "获取失败，请重试",
     "refetchFullContent": "重新获取全文",
-    "downloadTorrent": "下载种子",
+    "downloadTorrent": "下载 .torrent 文件",
     "copyMagnet": "复制磁力链接",
     "magnetCopied": "已复制",
     "magnetCopyFailed": "复制失败",
