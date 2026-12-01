@@ -68,3 +68,6 @@ slides/
 /release/*.zip
 /release/*.sha256
 /release-notes.md
+
+# 参考项目
+/reference/*
