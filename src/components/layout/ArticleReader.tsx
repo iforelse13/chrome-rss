@@ -382,6 +382,26 @@ export const ArticleReader: React.FC = () => {
     });
 
     const images = Array.from(container.querySelectorAll<HTMLImageElement>('img'));
+
+    // 已经确认加载成功的图片，重渲染后不应再被判失败。
+    // 否则「补 Referer 重试成功」的图片会在下一次渲染时被打回失败态，
+    // 表现就是图片先出来、一两秒后消失。
+    const clearFailedState = (image: HTMLImageElement) => {
+      const src = image.currentSrc || image.src;
+      image.classList.remove('article-image-failed');
+      if (!src) return;
+      setFailedImages(previous => {
+        if (!(src in previous)) return previous;
+        const next = { ...previous };
+        delete next[src];
+        return next;
+      });
+    };
+
+    const handleImageLoad = (event: Event) => {
+      clearFailedState(event.currentTarget as HTMLImageElement);
+    };
+
     const handleImageError = async (event: Event) => {
       const target = event.currentTarget as HTMLImageElement;
       const src = target.currentSrc || target.src;
@@ -423,6 +443,11 @@ export const ArticleReader: React.FC = () => {
       image.addEventListener('click', handleImageClick);
       image.addEventListener('keydown', handleImageKeyDown);
       image.addEventListener('error', handleImageError);
+      image.addEventListener('load', handleImageLoad);
+      // 复用时图片可能已经加载完成，此时不会再触发 load
+      if (image.complete && image.naturalWidth > 0) {
+        clearFailedState(image);
+      }
     });
 
     const videos = Array.from(container.querySelectorAll<HTMLVideoElement>('video'));
@@ -457,6 +482,7 @@ export const ArticleReader: React.FC = () => {
         image.removeEventListener('click', handleImageClick);
         image.removeEventListener('keydown', handleImageKeyDown);
         image.removeEventListener('error', handleImageError);
+        image.removeEventListener('load', handleImageLoad);
       });
       cleanupCodeBlocks();
     };

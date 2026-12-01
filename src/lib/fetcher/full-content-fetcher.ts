@@ -1,5 +1,6 @@
 import { Readability } from '@mozilla/readability';
 import { recoverLazyMedia, resolveArticleUrls } from '@/lib/content/media';
+import { sanitizeArticleHtml } from '@/lib/content/sanitize';
 
 /**
  * Detects the character encoding from an ArrayBuffer by inspecting HTTP Content-Type
@@ -70,9 +71,11 @@ export async function fetchFullContent(url: string): Promise<string> {
     throw new Error('Readability could not extract article content');
   }
 
-  // Readability returns a self-contained HTML fragment; resolve any remaining relative URLs
+  // Readability returns a self-contained HTML fragment; resolve any remaining relative URLs.
+  // 先清洗再赋给 innerHTML：远程内容带 onerror/onclick 时，innerHTML 赋值会让浏览器
+  // 立刻尝试编译它们，在扩展 CSP 下报 "Executing inline event handler violates ..."。
   const wrapper = document.createElement('div');
-  wrapper.innerHTML = article.content;
+  wrapper.innerHTML = sanitizeArticleHtml(article.content);
   resolveArticleUrls(wrapper, resolvedBase);
 
   return wrapper.innerHTML;
