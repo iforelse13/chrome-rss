@@ -6,6 +6,30 @@
 
 这是一个基于 Manifest V3 规范构建的 Chrome 浏览器扩展 RSS 阅读器，灵感来自 Feedbro。它是一个现代化的客户端应用程序，运行在 Chrome 浏览器环境中，使用 IndexedDB 进行本地存储。
 
+## 分支模型与上游同步
+
+本仓库 `origin` 指向上游 `Michaelooo/chrome-rss`，我们**只有读权限**，所有开发都在自己的长期分支 `fork/main-dev` 上进行。
+
+### 分支职责
+- `main`：上游镜像，只读。永远不要在上面开发，它只用来接收上游更新。
+- `fork/main-dev`：我们的开发主线，日常所有提交都在这里。
+
+### 接收上游更新（在 `fork/main-dev` 上执行）
+```bash
+git fetch origin                      # 只下载到 origin/main，不动当前分支和工作区
+git log --oneline HEAD..origin/main   # 先看上游带来了哪些提交
+git diff HEAD...origin/main --stat    # 再看改了哪些文件
+git merge origin/main                 # 确认后再合入我们的分支
+```
+
+**关键点**：`git fetch` 永远不会修改你的工作区和当前分支，它只更新 `origin/main` 这个远程跟踪引用。所以「拉取」是安全的，真正改变代码的是随后的 `merge`。
+
+### 注意事项
+- **不要用裸 `git pull`**。若给 `fork/main-dev` 设置了跟踪 `origin/main`，`git pull` 会因为需要指定合并策略而报 `fatal: 需要指定如何调和偏离的分支`，容易误操作。始终用 `fetch` + `merge` 两步显式操作。
+- 合并冲突时在 `fork/main-dev` 上解决，`main` 保持和上游一致。
+- 想同步 `main` 镜像：`git checkout main && git merge --ff-only origin/main`（快进，不会产生合并提交）。
+- 我们的分支尚未推送到任何远端，目前**仅存在于本地**；需要异地备份时再配置自己的 fork 作为新 remote。
+
 ## 开发命令
 
 ### 核心开发命令
