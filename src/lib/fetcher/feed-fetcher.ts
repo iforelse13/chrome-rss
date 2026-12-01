@@ -32,8 +32,7 @@ export function rssItemToArticle(
   item: RSSItem,
   feedId: string,
   guidOverride?: string
-): Omit<Article, 'id' | 'createdAt'> {
-  const pubDate = item.pubDate ? new Date(item.pubDate).getTime() : Date.now();
+): Omit<Article, 'id' | 'createdAt'> {  const pubDate = item.pubDate ? new Date(item.pubDate).getTime() : Date.now();
 
   return {
     feedId,
@@ -56,8 +55,49 @@ export function rssItemToArticle(
   };
 }
 
-export class FeedFetcher {
-  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
+/**
+ * 判断一条已存在的文章需要补哪些附件字段。
+ *
+ * 背景：附件解析是在后续版本加的，库里早于该版本入库的文章没有 enclosures，
+ * 而更新流程只插入新文章、从不回写老文章，导致老文章永远看不到下载按钮。
+ * 这里只补空缺，不覆盖已有值，返回 null 表示无需写入。
+ */
+export function getAttachmentBackfill(
+  existing: Pick<Article, 'enclosures' | 'magnets' | 'seeders' | 'leechers' | 'infoHash' | 'category' | 'size'>,
+  item: RSSItem
+): Partial<Article> | null {
+  const updates: Partial<Article> = {};
+
+  const needsEnclosures = !existing.enclosures?.length && !!item.enclosures?.length;
+  if (needsEnclosures) {
+    updates.enclosures = item.enclosures;
+  }
+
+  const needsMagnets = !existing.magnets?.length && !!item.magnets?.length;
+  if (needsMagnets) {
+    updates.magnets = item.magnets;
+  }
+
+  if (existing.seeders === undefined && item.seeders !== undefined) {
+    updates.seeders = item.seeders;
+  }
+  if (existing.leechers === undefined && item.leechers !== undefined) {
+    updates.leechers = item.leechers;
+  }
+  if (existing.infoHash === undefined && item.infoHash !== undefined) {
+    updates.infoHash = item.infoHash;
+  }
+  if (existing.category === undefined && item.category !== undefined) {
+    updates.category = item.category;
+  }
+  if (existing.size === undefined && item.size !== undefined) {
+    updates.size = item.size;
+  }
+
+  return Object.keys(updates).length > 0 ? updates : null;
+}
+
+export class FeedFetcher {  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
     try {
       const response = await fetch(feedUrl, {
         headers: {
@@ -119,6 +159,20 @@ export class FeedFetcher {
 
       // Filter out articles we already have
       const newItems = normalizedItems.filter(({ guid }) => !existingGuids.has(guid));
+
+      // 早于附件解析功能的文章没有 enclosures，这里按 guid 补齐，只能补，不能覆盖
+      const itemsByGuid = new Map(normalizedItems.map(entry => [entry.guid, entry.item]));
+      for (const article of existingArticles) {
+        const guid = article.guid?.trim() || article.link?.trim();
+        if (!guid) continue;
+        const item = itemsByGuid.get(guid);
+        if (!item) continue;
+
+        const updates = getAttachmentBackfill(article, item);
+        if (updates) {
+          await db.articles.update(article.id, updates);
+        }
+      }
 
       if (newItems.length > 0) {
         // Convert RSS items to Article objects

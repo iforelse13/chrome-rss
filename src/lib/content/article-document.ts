@@ -7,8 +7,10 @@ import type {
 } from '@/types';
 import { recoverLazyMedia, resolveArticleUrls } from './media';
 import { sanitizeArticleHtml } from './sanitize';
+import { stripTrackerNoise } from './tracker-filter';
 
-export const ARTICLE_DOCUMENT_PIPELINE_VERSION = 1;
+// 2: 正文构建前摘除 BT tracker 噪音（Announce / announce list 段落）
+export const ARTICLE_DOCUMENT_PIPELINE_VERSION = 2;
 
 const ENTITY_TAG_PATTERN = /&lt;\s*(\/?\s*(?:img|br|hr|source|video|audio|picture|figure|figcaption|p|div|span|a|table|tbody|thead|tfoot|tr|td|th|ul|ol|li|h[1-6]|blockquote|pre|code|em|strong|b|i|u|s|del|ins|mark|sub|sup|iframe)\b)([^]*?)&gt;/gi;
 const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,td,th';
@@ -141,6 +143,8 @@ export async function buildArticleDocument(article: Article): Promise<ArticleDoc
 
   const container = document.createElement('div');
   container.innerHTML = selected.html.replace(ENTITY_TAG_PATTERN, '<$1$2>');
+  // 种子站的 tracker 列表对阅读无价值，先摘掉再进管线
+  container.innerHTML = stripTrackerNoise(container.innerHTML);
   const mediaStats = recoverLazyMedia(container);
   if (article.link) resolveArticleUrls(container, article.link);
   container.innerHTML = sanitizeArticleHtml(container.innerHTML);
