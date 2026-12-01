@@ -412,7 +412,13 @@ export const ArticleReader: React.FC = () => {
       const src = target.currentSrc || target.src;
       if (!src) return;
 
-      if (article.link && !imageRefererRetriesRef.current.has(src)) {
+      // data: URI 是内嵌内容，不需要也不可能有 Referer。
+      // 原逻辑会把它交给 enableImageReferer，而 background 里 isHttpUrl 对
+      // data: 返回 false 并抛错，最终必然被标记为失败 —— 这正是内嵌图片
+      // 「闪一下就消失」的原因。直接跳过补 Referer 的流程。
+      const isInlineImage = src.startsWith('data:');
+
+      if (!isInlineImage && article.link && !imageRefererRetriesRef.current.has(src)) {
         imageRefererRetriesRef.current.add(src);
         try {
           await enableImageReferer(src, article.link);
@@ -462,7 +468,12 @@ export const ArticleReader: React.FC = () => {
     };
     images.forEach(image => {
       image.classList.add('article-image');
-      image.setAttribute('loading', 'lazy');
+      // 内嵌的 data: 图片本身就是同步解码的，加 lazy 只会让它延迟解码、
+      // 在重渲染时更容易被误判成加载失败，因此跳过。
+      const inlineSource = (image.getAttribute('src') ?? '').startsWith('data:');
+      if (!inlineSource) {
+        image.setAttribute('loading', 'lazy');
+      }
       image.setAttribute('role', 'button');
       image.setAttribute('tabindex', '0');
       image.addEventListener('click', handleImageClick);

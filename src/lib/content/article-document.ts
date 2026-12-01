@@ -21,6 +21,32 @@ const ENTITY_TAG_PATTERN = /&lt;\s*(\/?\s*(?:img|br|hr|source|video|audio|pictur
 // 那部分改在渲染层用 CSS 处理。
 const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,td,th';
 
+/** 粗略估算一段 HTML 的信息量：正文字符数 + 图片权重 */
+function contentRichness(html: string | undefined): number {
+  if (!html?.trim()) return 0;
+  const textLength = html
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, '')
+    .length;
+  const imageCount = (html.match(/<img\b/gi) || []).length;
+  // 一张图大致抵一段话；这样既不让图片单独决定胜负，
+  // 也不至于让「只有一张图没有文字」的正文判为最低分
+  return textLength + imageCount * 120;
+}
+
+/**
+ * 选择用于渲染的正文来源。
+ *
+ * 不再无条件优先 fullContent：RSS 的 description 常常本身就带完整图片和
+ * staff 信息（种子站尤其如此，实测单条可达 5900 字符、7 张图），而
+ * Readability 抓取详情页时反而可能只留下很短的片段。
+ * 直接让 fullContent 覆盖会丢内容，因此按信息量择优。
+ *
+ * 但短文本之间的字符差（比如 7 对 11）不代表质量差异，所以只在差距超过
+ * 阈值时才改选来源，阈值内保持候选顺序（fullContent → content → description）。
+ */
+const RICHNESS_MARGIN = 200;
+
 export function selectArticleContent(article: Article): {
   source: ArticleContentSource;
   html: string;
@@ -31,10 +57,18 @@ export function selectArticleContent(article: Article): {
     ['description', article.description],
   ];
 
+  let best: { source: ArticleContentSource; html: string; score: number } | null = null;
+
   for (const [source, html] of candidates) {
-    if (html?.trim()) return { source, html };
+    if (!html?.trim()) continue;
+    const score = contentRichness(html);
+    // 需要明显更丰富才改选，否则保留靠前的来源
+    if (!best || score > best.score + RICHNESS_MARGIN) {
+      best = { source, html, score };
+    }
   }
-  return null;
+
+  return best ? { source: best.source, html: best.html } : null;
 }
 
 function normalizeText(value: string): string {
