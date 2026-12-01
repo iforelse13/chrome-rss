@@ -132,7 +132,10 @@
     "fullContentFallback": "全文抓取失败，当前显示 RSS 摘要",
     "retryFullContent": "重试抓取",
     "showRssSummary": "当前内容来自订阅源",
-    "imagesFailedHint": "以下图片未能加载。若在普通浏览器里能正常显示，可点「在新标签页打开」查看。"
+    "imagesFailedHint": "以下图片未能加载。若在普通浏览器里能正常显示，可点「在新标签页打开」查看。",
+    "favorite": "收藏",
+    "openOriginal": "打开原文",
+    "enableTranslation": "开启翻译"
   },
   "addFeed": {
     "title": "添加新订阅源",

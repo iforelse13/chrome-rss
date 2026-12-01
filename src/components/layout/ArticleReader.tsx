@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Star, Calendar, User, X, Type, Columns, FileText } from 'lucide-react';
+import { ExternalLink, Star, Calendar, User, X, Type, Columns, FileText, Languages } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useTranslation } from 'react-i18next';
 import { ScrollArea } from '@/components/ui/ScrollArea';
@@ -755,15 +755,16 @@ export const ArticleReader: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white/60 p-1 dark:border-gray-700 dark:bg-gray-900/40">
               {!settings?.enableTranslation && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => window.open(chrome.runtime.getURL('options.html#translation-settings'), '_blank')}
-                  title="在设置中选择 AI 或 Google 翻译方式"
+                  className="gap-1"
                 >
-                  开启翻译
+                  <Languages className="h-4 w-4" />
+                  {t('articleReader.enableTranslation')}
                 </Button>
               )}
               {settings?.enableTranslation && translationTargetLanguage && !bodyTranslation && (
@@ -806,11 +807,6 @@ export const ArticleReader: React.FC = () => {
                   size="sm"
                   onClick={() => void handleFetchFullContent(!!article.fullContent)}
                   disabled={isFetchingFullContent}
-                  title={
-                    article.fullContent
-                      ? t('articleReader.refetchFullContent')
-                      : t('articleReader.fetchFullContent')
-                  }
                   className="gap-1"
                 >
                   <FileText className="h-4 w-4" />
@@ -827,7 +823,6 @@ export const ArticleReader: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    title={t('articleReader.fontSize')}
                     className="gap-1"
                   >
                     <Type className="h-4 w-4" />
@@ -862,7 +857,6 @@ export const ArticleReader: React.FC = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    title={t('articleReader.width')}
                     className="gap-1"
                   >
                     <Columns className="h-4 w-4" />
@@ -896,22 +890,24 @@ export const ArticleReader: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={handleToggleStar}
-                title={article.isStarred ? t('articleReader.unstar') : t('articleReader.star')}
+                className="gap-1"
               >
                 <Star
-                  className={`h-5 w-5 transition-colors ${
+                  className={`h-4 w-4 transition-colors ${
                     article.isStarred ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'
                   }`}
                 />
+                {t('articleReader.favorite')}
               </Button>
 
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleOpenLink}
-                title={t('articleReader.openInNewTab')}
+                className="gap-1"
               >
-                <ExternalLink className="h-5 w-5" />
+                <ExternalLink className="h-4 w-4" />
+                {t('articleReader.openOriginal')}
               </Button>
             </div>
           </div>
@@ -922,7 +918,24 @@ export const ArticleReader: React.FC = () => {
         <div
           className={`mx-auto w-full px-6 py-10 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'standard']}`}
         >
-          <TorrentActions article={article} />
+          {/* 附件与内容元信息集中在正文之前的一块区域，和正文用分隔线隔开 */}
+          <div className="mb-6 space-y-3 border-b border-gray-200 pb-5 dark:border-gray-800">
+            <TorrentActions article={article} />
+
+            {articleDocument && (
+              <div className="flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+                  完整度：{articleDocument.completeness.level === 'high' ? '高' : articleDocument.completeness.level === 'medium' ? '中' : '低'}
+                </span>
+                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+                  来源：{articleDocument.source === 'fullContent' ? '抓取全文' : articleDocument.source === 'content' ? 'RSS 正文' : 'RSS 摘要'}
+                </span>
+                <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
+                  图片：{articleDocument.completeness.imageCount}
+                </span>
+              </div>
+            )}
+          </div>
 
           {translationInfo && (
             <div className="mb-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:border-blue-900/60 dark:bg-blue-900/20 dark:text-blue-300">
@@ -949,20 +962,6 @@ export const ArticleReader: React.FC = () => {
                   ? t('articleReader.fetchingFullContent')
                   : t('articleReader.retryFullContent')}
               </button>
-            </div>
-          )}
-
-          {articleDocument && (
-            <div className="mb-4 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                完整度：{articleDocument.completeness.level === 'high' ? '高' : articleDocument.completeness.level === 'medium' ? '中' : '低'}
-              </span>
-              <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                来源：{articleDocument.source === 'fullContent' ? '抓取全文' : articleDocument.source === 'content' ? 'RSS 正文' : 'RSS 摘要'}
-              </span>
-              <span className="rounded-full bg-gray-100 px-2 py-1 dark:bg-gray-800">
-                图片：{articleDocument.completeness.imageCount}
-              </span>
             </div>
           )}
 
