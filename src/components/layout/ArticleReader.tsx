@@ -929,7 +929,17 @@ export const ArticleReader: React.FC = () => {
 
           {fullContentError && (
             <div className="mb-4 rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-700 dark:border-orange-900/60 dark:bg-orange-900/20 dark:text-orange-300">
-              {t('articleReader.fullContentError')}: {fullContentError}
+              <div className="font-medium">{t('articleReader.fullContentFallback')}</div>
+              <div className="mt-1 text-xs opacity-80">{fullContentError}</div>
+              <button
+                onClick={() => void handleFetchFullContent(true)}
+                disabled={isFetchingFullContent}
+                className="mt-2 underline disabled:opacity-50"
+              >
+                {isFetchingFullContent
+                  ? t('articleReader.fetchingFullContent')
+                  : t('articleReader.retryFullContent')}
+              </button>
             </div>
           )}
 
@@ -1019,11 +1029,14 @@ export const ArticleReader: React.FC = () => {
 
           {Object.keys(failedImages).length > 0 && (
             <div className="mt-4 space-y-2">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('articleReader.imagesFailedHint')}
+              </p>
               {Object.entries(failedImages).map(([src, alt]) => (
                 <div key={src} className="rounded-md border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-900/60 dark:bg-orange-900/20 dark:text-orange-300">
                   图片加载失败：{alt || '无图片说明'}
-                  <div className="mt-2 flex gap-2">
-                    <button onClick={() => window.open(src, '_blank')} className="underline">打开原图</button>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    <button onClick={() => window.open(src, '_blank')} className="underline">在新标签页打开</button>
                     <button onClick={() => {
                       const image = contentRef.current?.querySelector<HTMLImageElement>(`img[src="${CSS.escape(src)}"]`);
                       // 必须同时清掉两个 ref，否则重试会被「已重试过」的判断挡住
@@ -1042,6 +1055,10 @@ export const ArticleReader: React.FC = () => {
                         return next;
                       });
                     }} className="underline">重试</button>
+                    <button onClick={() => {
+                      // 直接嵌入原图地址：绕开扩展上下文的请求限制
+                      setPreviewImage({ src, alt: alt || '' });
+                    }} className="underline">在阅读器内预览</button>
                   </div>
                 </div>
               ))}

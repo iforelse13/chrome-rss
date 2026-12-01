@@ -128,7 +128,11 @@
     "leechers": "Leechers",
     "torrentSize": "Size",
     "torrentCategory": "Category",
-    "containsTorrent": "Has torrent attachment"
+    "containsTorrent": "Has torrent attachment",
+    "fullContentFallback": "Full-text fetch failed, showing RSS excerpt instead",
+    "retryFullContent": "Retry fetch",
+    "showRssSummary": "Content is from the feed",
+    "imagesFailedHint": "These images failed to load. If they open fine in a normal browser tab, use \"Open in new tab\"."
   },
   "addFeed": {
     "title": "Add new feed",
