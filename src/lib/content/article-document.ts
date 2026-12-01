@@ -143,13 +143,19 @@ export async function buildArticleDocument(article: Article): Promise<ArticleDoc
   if (!selected) return null;
 
   const container = document.createElement('div');
-  container.innerHTML = selected.html.replace(ENTITY_TAG_PATTERN, '<$1$2>');
+  // 先清洗再解析。
+  // 远程 HTML 里可能带 onerror/onclick 这类行内事件，一旦赋给 innerHTML，
+  // 浏览器就会尝试编译它们，在扩展的 CSP 下报
+  // "Executing inline event handler violates the Content Security Policy"。
+  // 清洗后剩下的标签属性都是白名单内的，后续几步再解析就不会触发违规。
+  container.innerHTML = sanitizeArticleHtml(selected.html.replace(ENTITY_TAG_PATTERN, '<$1$2>'));
   // Cloudflare 混淆的邮箱要先还原，否则清洗后只剩 "[email protected]"
   container.innerHTML = unprotectCloudflareEmails(container.innerHTML);
   // 种子站的 tracker 列表对阅读无价值，先摘掉再进管线
   container.innerHTML = stripTrackerNoise(container.innerHTML);
   const mediaStats = recoverLazyMedia(container);
   if (article.link) resolveArticleUrls(container, article.link);
+  // 恢复懒加载媒体、解析相对链接可能引入新属性，收尾再洗一次
   container.innerHTML = sanitizeArticleHtml(container.innerHTML);
 
   const blocks = await assignBlocks(container);

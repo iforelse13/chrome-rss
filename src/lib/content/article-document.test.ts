@@ -67,3 +67,68 @@ describe('buildArticleDocument', () => {
     expect(html).toContain('T:Cell');
   });
 });
+
+describe('buildArticleDocument 安全性', () => {
+  it('输出里不含行内事件处理器（避免 CSP 违规）', async () => {
+    const article: Article = {
+      id: 'a-csp',
+      feedId: 'f1',
+      title: '含行内事件的条目',
+      link: 'https://example.test/show-1.html',
+      description: `<p onclick="evil()">正文一</p><img src="https://example.test/a.jpg" onerror="alert(1)"><p>正文二</p>`,
+      pubDate: Date.now(),
+      guid: 'g1',
+      isRead: false,
+      isStarred: false,
+      createdAt: Date.now(),
+    };
+
+    const doc = await buildArticleDocument(article);
+    const html = doc?.canonicalHtml ?? '';
+
+    expect(html).toContain('正文一');
+    expect(html).toContain('正文二');
+    expect(html.toLowerCase()).not.toContain('onerror');
+    expect(html.toLowerCase()).not.toContain('onclick');
+  });
+
+  it('script 标签被移除', async () => {
+    const article: Article = {
+      id: 'a-script',
+      feedId: 'f1',
+      title: '含脚本的条目',
+      link: 'https://example.test/show-2.html',
+      description: `<p>正常正文</p><script>alert(1)</script>`,
+      pubDate: Date.now(),
+      guid: 'g2',
+      isRead: false,
+      isStarred: false,
+      createdAt: Date.now(),
+    };
+
+    const doc = await buildArticleDocument(article);
+
+    expect(doc?.canonicalHtml).toContain('正常正文');
+    expect(doc?.canonicalHtml.toLowerCase()).not.toContain('<script');
+  });
+
+  it('mailto 链接在两次清洗后仍然保留', async () => {
+    const article: Article = {
+      id: 'a-mail',
+      feedId: 'f1',
+      title: '含邮箱的条目',
+      link: 'https://example.test/show-3.html',
+      description: `<p>反馈：<a href="mailto:hi@test.com">hi@test.com</a></p>`,
+      pubDate: Date.now(),
+      guid: 'g3',
+      isRead: false,
+      isStarred: false,
+      createdAt: Date.now(),
+    };
+
+    const doc = await buildArticleDocument(article);
+
+    expect(doc?.canonicalHtml).toContain('mailto:hi@test.com');
+    expect(doc?.canonicalHtml).toContain('hi@test.com');
+  });
+});
