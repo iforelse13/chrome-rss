@@ -44,8 +44,35 @@ function removeUnsafeUris(node: Element): void {
   }
 }
 
+/**
+ * 在字符串层面剥掉行内事件属性。
+ *
+ * 为什么不能交给 DOMPurify 处理：DOMPurify 内部用 `DOMParser` 解析输入，
+ * 解析器一碰到 `onerror="..."` 这类属性就会尝试编译它，在扩展的 CSP
+ * （script-src 'self'，不含 unsafe-inline / unsafe-hashes）下直接报
+ * "Executing inline event handler violates the Content Security Policy"。
+ * 也就是说违规在 sanitize 之前的解析阶段就已经产生了，事后再删属性没用。
+ *
+ * 所以必须先做一遍纯字符串裁剪，让带行内事件的 HTML 根本不进入任何解析器。
+ */
+export function stripInlineEventHandlers(html: string): string {
+  if (!html) return html;
+
+  return (
+    html
+      // 属性名以 on 开头且后面跟事件名，值可能是双引号、单引号或无引号。
+      // 用 \b 前置断言避免误伤 data-online、srcset 这类本来就正常的属性。
+      .replace(/\s+\bon[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      // 兜底：漏网的 on*= 形式（例如被实体转义过）
+      .replace(/\s+\bon[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  );
+}
+
 export function sanitizeArticleHtml(html: string): string {
-  const clean = DOMPurify.sanitize(html, {
+  // 先做字符串级剥离，避免行内事件进入 DOMPurify 内部的解析器
+  const preCleaned = stripInlineEventHandlers(html);
+
+  const clean = DOMPurify.sanitize(preCleaned, {
     ALLOWED_TAGS,
     ALLOWED_ATTR,
     ALLOW_DATA_ATTR: true,

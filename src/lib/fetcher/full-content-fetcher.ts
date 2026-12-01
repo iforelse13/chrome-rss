@@ -1,6 +1,6 @@
 import { Readability } from '@mozilla/readability';
 import { recoverLazyMedia, resolveArticleUrls } from '@/lib/content/media';
-import { sanitizeArticleHtml } from '@/lib/content/sanitize';
+import { sanitizeArticleHtml, stripInlineEventHandlers } from '@/lib/content/sanitize';
 
 /**
  * Detects the character encoding from an ArrayBuffer by inspecting HTTP Content-Type
@@ -50,7 +50,9 @@ export async function fetchFullContent(url: string): Promise<string> {
   }
 
   const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
+  // 必须在解析前剥离行内事件：DOMParser 一解析 onerror/onclick 就会
+  // 尝试编译，在扩展 CSP 下直接报违规。远程页面里这类属性很常见。
+  const doc = parser.parseFromString(stripInlineEventHandlers(html), 'text/html');
 
   // Resolve the effective base URL (honours <base href> if present)
   const baseHref = doc.querySelector('base[href]')?.getAttribute('href');

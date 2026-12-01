@@ -154,7 +154,8 @@
   }
 
   .article-image-failed {
-    @apply min-h-24 border border-dashed border-orange-400 bg-orange-50 opacity-40 dark:bg-orange-950/20;
+    /* 加载失败的图缩小成一个小占位块，不要撑满正文宽度 */
+    @apply my-3 inline-block h-10 w-10 rounded border border-dashed border-orange-400 bg-orange-50 object-contain p-1 opacity-40 dark:bg-orange-950/20;
   }
 
   .article-bilingual-block {
