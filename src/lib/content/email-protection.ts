@@ -7,7 +7,17 @@
  * 阅读器不执行站点脚本，所以这里按 Cloudflare 的算法本地还原。
  */
 
-const CF_HREF_PATTERN = /^\/cdn-cgi\/l\/email-protection#([0-9a-f]+)$/i;
+/**
+ * 匹配 Cloudflare 邮箱保护链接。
+ *
+ * 注意必须允许绝对 URL：Readability 提取正文时会把相对链接改写成
+ * `https://站点/cdn-cgi/l/email-protection#<hex>`，只认 `/cdn-cgi/...`
+ * 会全部漏掉。
+ */
+const CF_HREF_PATTERN = /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]+)?\/cdn-cgi\/l\/email-protection#([0-9a-f]+)$/i;
+
+/** 显示文本仍是占位符时，从 data-cfemail 属性取 hex */
+const CF_DATA_ATTR_SELECTOR = '[data-cfemail]';
 
 /**
  * Cloudflare 解码算法：第一个字节是 key，其后每个字节与 key 异或。
@@ -40,13 +50,16 @@ function decodeCloudflareEmail(hex: string): string | null {
  * 在扩展里没有意义，换成 mailto: 更实用）。
  */
 export function unprotectCloudflareEmails(html: string): string {
-  if (!html.includes('email-protection') && !html.includes('__cf_email__')) {
+  if (!html.includes('email-protection') && !html.includes('__cf_email__') && !html.includes('data-cfemail')) {
     return html;
   }
 
   const template = document.createElement('template');
   template.innerHTML = html;
 
+  const handled = new Set<Element>();
+
+  // 1) 常规情况：<a href=".../email-protection#<hex>">
   for (const anchor of Array.from(template.content.querySelectorAll('a[href]'))) {
     const href = anchor.getAttribute('href') ?? '';
     const match = CF_HREF_PATTERN.exec(href.trim());
@@ -57,6 +70,27 @@ export function unprotectCloudflareEmails(html: string): string {
 
     anchor.textContent = email;
     anchor.setAttribute('href', `mailto:${email}`);
+    handled.add(anchor);
+  }
+
+  // 2) 兜底：Readability 可能只留下 span[data-cfemail]，href 已丢失
+  for (const node of Array.from(template.content.querySelectorAll(CF_DATA_ATTR_SELECTOR))) {
+    const hex = node.getAttribute('data-cfemail');
+    if (!hex) continue;
+
+    const email = decodeCloudflareEmail(hex);
+    if (!email) continue;
+
+    const anchor = node.closest('a');
+    if (anchor && handled.has(anchor)) continue;
+
+    if (anchor) {
+      anchor.textContent = email;
+      anchor.setAttribute('href', `mailto:${email}`);
+      handled.add(anchor);
+    } else {
+      node.textContent = email;
+    }
   }
 
   return template.innerHTML;

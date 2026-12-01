@@ -75,3 +75,43 @@ describe('unprotectCloudflareEmails', () => {
     expect(unprotectCloudflareEmails('')).toBe('');
   });
 });
+
+describe('unprotectCloudflareEmails 真实场景（Readability 改写过的 HTML）', () => {
+  it('绝对 URL 形式的 email-protection 也能解码', () => {
+    // Readability 会把相对路径改写成绝对 URL，这是实际管线里的形态
+    const html = `<p>邮箱：<a href="https://www.miobt.com/cdn-cgi/l/email-protection#5f393a3a3b3d3e3c341f2c3d2c2a3d713c3032" rel="external nofollow"><span data-cfemail="5f393a3a3b3d3e3c341f2c3d2c2a3d713c3032">[email protected]</span></a></p>`;
+
+    const result = unprotectCloudflareEmails(html);
+
+    expect(result).toContain('feedback@sbsub.com');
+    expect(result).not.toContain('[email protected]');
+    expect(result).toContain('mailto:feedback@sbsub.com');
+  });
+
+  it('href 已丢失、只剩 span[data-cfemail] 时仍能还原', () => {
+    const html = `<p>邮箱：<span data-cfemail="5f393a3a3b3d3e3c341f2c3d2c2a3d713c3032">[email protected]</span></p>`;
+
+    const result = unprotectCloudflareEmails(html);
+
+    expect(result).toContain('feedback@sbsub.com');
+  });
+
+  it('span 在 a 内但 a 的 href 不是 cf 链接时，仍按 data-cfemail 还原', () => {
+    const html = `<p><a href="https://example.com/x"><span data-cfemail="5f393a3a3b3d3e3c341f2c3d2c2a3d713c3032">[email protected]</span></a></p>`;
+
+    const result = unprotectCloudflareEmails(html);
+
+    expect(result).toContain('feedback@sbsub.com');
+    expect(result).toContain('mailto:feedback@sbsub.com');
+  });
+
+  it('周边正常内容不受影响', () => {
+    const html = `<p>STAFF</p><p>邮箱：<span data-cfemail="5f393a3a3b3d3e3c341f2c3d2c2a3d713c3032">[email protected]</span></p><p>樱都子主页：<a href="https://space.bilibili.com/904240">bilibili</a></p>`;
+
+    const result = unprotectCloudflareEmails(html);
+
+    expect(result).toContain('STAFF');
+    expect(result).toContain('bilibili');
+    expect(result).toContain('feedback@sbsub.com');
+  });
+});
