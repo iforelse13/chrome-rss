@@ -733,16 +733,6 @@ export const ArticleReader: React.FC = () => {
                   <Calendar className="h-4 w-4" />
                   <span>{formatRelativeTime(article.pubDate)}</span>
                 </div>
-                {article.link && (
-                  <a
-                    href={article.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="article-link"
-                  >
-                    {t('articleReader.viewOriginal')}
-                  </a>
-                )}
               </div>
             </div>
 

@@ -14,6 +14,10 @@ import { unprotectCloudflareEmails } from './email-protection';
 export const ARTICLE_DOCUMENT_PIPELINE_VERSION = 3;
 
 const ENTITY_TAG_PATTERN = /&lt;\s*(\/?\s*(?:img|br|hr|source|video|audio|picture|figure|figcaption|p|div|span|a|table|tbody|thead|tfoot|tr|td|th|ul|ol|li|h[1-6]|blockquote|pre|code|em|strong|b|i|u|s|del|ins|mark|sub|sup|iframe)\b)([^]*?)&gt;/gi;
+// td/th 参与分块是为了让表格内容也能被翻译（见 article-document.test.ts 的
+// 「preserves document structure when rendering translations」用例）。
+// 代价是同一行里「图标 + 文件名」会被拆成两个块，视觉上分离，
+// 那部分改在渲染层用 CSS 处理。
 const BLOCK_SELECTOR = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,td,th';
 
 export function selectArticleContent(article: Article): {

@@ -36,6 +36,39 @@ function resolveUrl(value: string, baseUrl: string): string {
   return new URL(value, baseUrl).href;
 }
 
+/**
+ * 把「图片托管站的页面链接」转成真正的图片直链。
+ *
+ * 有些文章直接把 imgur 的页面地址写进 <img src>（例如
+ * `https://imgur.com/NJbDiPO`），这种地址返回的是 HTML 页面而不是图片，
+ * <img> 永远加载不出来。imgur 的直链规则是 i.imgur.com/<id>.<ext>，
+ * 但图床不会告诉我们真实扩展名，用 .jpg 作为兜底可以正常显示
+ * （imgur 会按 id 返回对应图片）。
+ */
+export function normalizeImageHostUrl(rawUrl: string): string {
+  if (!rawUrl) return '';
+  if (/^(?:data:|blob:)/i.test(rawUrl)) return '';
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return '';
+  }
+
+  if (!/^https?:$/.test(url.protocol)) return '';
+
+  // imgur 单图页面：https://imgur.com/<id>，相册 /a/、/gallery/ 不处理
+  if (/(^|\.)imgur\.com$/i.test(url.hostname) && !url.hostname.startsWith('i.')) {
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (segments.length === 1 && /^[A-Za-z0-9]+$/.test(segments[0])) {
+      return `https://i.imgur.com/${segments[0]}.jpg`;
+    }
+  }
+
+  return url.href;
+}
+
 function resolveSrcset(value: string, baseUrl: string): string {
   return value
     .split(',')
@@ -118,7 +151,12 @@ export function resolveArticleUrls(container: ParentNode, baseUrl: string): void
       const value = element.getAttribute(attribute);
       if (!value || (attribute === 'href' && value.startsWith('#'))) continue;
       try {
-        element.setAttribute(attribute, resolveUrl(value, baseUrl));
+        let resolved = resolveUrl(value, baseUrl);
+        // <img src> 指向图床页面时换成直链，否则拿到的是 HTML 而非图片
+        if (attribute === 'src' && element.tagName.toLowerCase() === 'img') {
+          resolved = normalizeImageHostUrl(resolved) || resolved;
+        }
+        element.setAttribute(attribute, resolved);
       } catch {
         element.removeAttribute(attribute);
       }
