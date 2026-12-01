@@ -107,8 +107,11 @@
     @apply inline-flex items-center gap-1 text-primary-600 transition-colors hover:text-primary-700 dark:text-primary-300 dark:hover:text-primary-200;
   }
 
+  /* 参考 Feedbro 的做法：只限制最大宽度，不强制铺满。
+     w-full 会把小图拉伸到正文宽度、把坏图撑满一屏；
+     max-width 让原图保持自然尺寸，只把超大图缩到容器内。 */
   .article-image {
-    @apply my-6 w-full rounded-xl object-contain shadow-sm transition-transform duration-200 cursor-zoom-in;
+    @apply my-6 max-w-full h-auto rounded-xl object-contain shadow-sm transition-transform duration-200 cursor-zoom-in;
   }
 
   .article-image:hover {
@@ -153,9 +156,8 @@
     @apply rounded-md border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-medium text-gray-100 transition-colors hover:border-white/30 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-primary-400/60 dark:border-white/15 dark:bg-white/10 dark:hover:border-white/25 dark:hover:bg-white/20;
   }
 
-  /* 用 .article-image.article-image-failed 提高优先级，
-     确保它一定覆盖 .article-image 的 w-full，而不依赖规则书写顺序。
-     否则加载失败的图会被 w-full 撑满正文宽度。 */
+  /* 用 .article-image.article-image-failed 提高优先级，确保覆盖基础尺寸。
+     失败图收成小占位块，不让它在正文里占掉一大片空白。 */
   .article-image.article-image-failed {
     @apply my-3 inline-block h-10 w-10 rounded border border-dashed border-orange-400 bg-orange-50 object-contain p-1 opacity-40 dark:bg-orange-950/20;
   }
