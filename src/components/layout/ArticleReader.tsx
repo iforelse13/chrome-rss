@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Star, Calendar, User, X, Type, Columns, FileText, Languages } from 'lucide-react';
+import { ExternalLink, Star, Calendar, User, X, Type, Columns, Languages } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useTranslation } from 'react-i18next';
 import { ScrollArea } from '@/components/ui/ScrollArea';
@@ -366,10 +366,7 @@ export const ArticleReader: React.FC = () => {
 
   useEffect(() => {
     if (!article) return;
-    if (article.fullContent) return;
-    const feed = feeds.find(f => f.id === article.feedId);
-    if (!feed?.fullContentFetch && !settings?.autoFetchFullContent) return;
-    void handleFetchFullContent();
+    // 【实验分支】禁用自动抓取全文
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article?.id, feeds, settings?.autoFetchFullContent]);
 
@@ -840,22 +837,7 @@ export const ArticleReader: React.FC = () => {
                 </>
               )}
 
-              {article.link && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void handleFetchFullContent(!!article.fullContent)}
-                  disabled={isFetchingFullContent}
-                  className="gap-1"
-                >
-                  <FileText className="h-4 w-4" />
-                  {isFetchingFullContent
-                    ? t('articleReader.fetchingFullContent')
-                    : article.fullContent
-                      ? t('articleReader.fullContentFetched')
-                      : t('articleReader.fetchFullContent')}
-                </Button>
-              )}
+              {/* 【实验分支】移除了「获取全文」按钮 */}
 
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger asChild>

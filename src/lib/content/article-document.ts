@@ -95,17 +95,12 @@ export function selectArticleContent(article: Article): {
   source: ArticleContentSource;
   html: string;
 } | null {
-  // RSS 侧的正文：content 优先（同样内容时它更结构化），其次 description
+  // 【实验分支 fork/main-dev-test1】不做全文抓取，只用 RSS 自带内容。
+  // 目的：验证「直接渲染 RSS」是否就足够，从而彻底绕开全文提取
+  // （Readability 丢弃正文容器、图片消失、信息不全）这一整类问题。
+  // 已抓取过的 fullContent 仍留在数据库里，但这里不读取。
   const rssHtml = article.content?.trim() ? article.content : article.description;
-  const fullHtml = article.fullContent?.trim() ? article.fullContent : undefined;
 
-  // 抓到全文时与 RSS 内容合并，避免任一方的独有信息被丢弃
-  if (fullHtml && rssHtml?.trim()) {
-    const merged = mergeArticleContent(fullHtml, rssHtml);
-    return { source: 'fullContent', html: merged };
-  }
-
-  if (fullHtml) return { source: 'fullContent', html: fullHtml };
   if (rssHtml?.trim()) {
     return { source: article.content?.trim() ? 'content' : 'description', html: rssHtml };
   }
