@@ -71,3 +71,6 @@ slides/
 
 # 参考项目
 /reference/*
+
+# Git worktrees for parallel feature work
+/.worktrees/

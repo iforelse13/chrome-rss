@@ -17,7 +17,9 @@ export default defineConfig({
   test: {
     // reference/ 下是第三方参考项目（Feedbro、RSS-BOOK 等），
     // 它们自带测试但不属于本项目，不参与 pnpm test
-    exclude: ['**/node_modules/**', '**/dist/**', '**/reference/**'],
+    // .worktrees 是并行开发用的 git worktree，各自有完整源码与测试，
+    // 不排除会把它们一起跑进来，干扰本仓库的测试结果
+    exclude: ['**/node_modules/**', '**/dist/**', '**/reference/**', '**/.worktrees/**'],
   },
   build: {
     sourcemap: true,
