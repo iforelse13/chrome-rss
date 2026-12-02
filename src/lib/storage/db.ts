@@ -151,16 +151,16 @@ export const db = new RSSDatabase();
 const defaultSettings = {
   language: 'zh' as const,
   theme: 'auto' as const,
-  defaultUpdateInterval: 30,
+  defaultUpdateInterval: 15,
   enableNotifications: true,
   maxArticlesPerFeed: 500,
-  articleRetentionDays: 30,
+  articleRetentionDays: 365,
   openLinksInNewTab: true,
   markAsReadOnScroll: true,
   removeScrollReadInUnreadMode: false,
-  fontSize: 'medium' as const,
+  fontSize: 'small' as const,
   fontFamily: 'system-ui',
-  contentWidth: 'standard' as const,
+  contentWidth: 'wide' as const,
   compactView: false,
   showFeedIcons: true,
   enableKeyboardShortcuts: true,
@@ -189,8 +189,8 @@ const defaultSettings = {
   // 默认关闭：RSS 自带内容通常已经完整，抓取详情页反而可能丢内容
   autoFetchFullContent: false,
   showFetchFullContentButton: false,
-  articleTitleLines: 1 as const,
-  articleExcerptLines: 2 as const,
+  articleTitleLines: 3 as const,
+  articleExcerptLines: 1 as const,
 };
 
 function normalizeProviderId(value: unknown, fallback: string, usedIds: Set<string>): string {

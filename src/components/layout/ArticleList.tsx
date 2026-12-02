@@ -539,8 +539,8 @@ export const ArticleList: React.FC = () => {
             }}
             enableAutoRead={!!settings?.markAsReadOnScroll}
             getThreshold={() => headerRef.current?.getBoundingClientRect().bottom ?? 0}
-            titleLines={settings?.articleTitleLines ?? 1}
-            excerptLines={settings?.articleExcerptLines ?? 2}
+            titleLines={settings?.articleTitleLines ?? 3}
+            excerptLines={settings?.articleExcerptLines ?? 1}
             presentation={presentations.get(article.id)}
           />
         )}

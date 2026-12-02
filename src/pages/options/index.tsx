@@ -569,7 +569,7 @@ const Options: React.FC = () => {
                   {t('settings.articleTitleLinesDesc')}
                 </p>
                 <select
-                  value={settings.articleTitleLines ?? 1}
+                  value={settings.articleTitleLines ?? 3}
                   onChange={(e) =>
                     setSettings({
                       ...settings,
@@ -591,7 +591,7 @@ const Options: React.FC = () => {
                   {t('settings.articleExcerptLinesDesc')}
                 </p>
                 <select
-                  value={settings.articleExcerptLines ?? 2}
+                  value={settings.articleExcerptLines ?? 1}
                   onChange={(e) =>
                     setSettings({
                       ...settings,
