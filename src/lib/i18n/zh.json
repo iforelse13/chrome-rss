@@ -98,7 +98,9 @@
     "confirmDeleteFeed": "确定要删除这个订阅源吗？删除后将无法恢复，相关的文章也会被删除。",
     "confirmDeleteFolder": "确定要删除这个文件夹吗？其中的订阅源将移到未分类。",
     "deleteFeedFailed": "删除订阅源失败，请稍后重试",
-    "deleteFolderFailed": "删除文件夹失败，请稍后重试"
+    "deleteFolderFailed": "删除文件夹失败，请稍后重试",
+    "pin": "置顶",
+    "unpin": "取消置顶"
   },
   "toolbar": {
     "refresh": "刷新",

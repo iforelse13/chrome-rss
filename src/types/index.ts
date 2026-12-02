@@ -15,6 +15,7 @@ export interface Feed {
   lastFetchError?: string;
   unreadCount: number;
   fullContentFetch?: boolean;
+  isPinned?: boolean;
   createdAt: number;
   updatedAt: number;
 }

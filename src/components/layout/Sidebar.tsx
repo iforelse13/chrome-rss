@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rss, Star, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail } from 'lucide-react';
+import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 import { useAppStore } from '@/store';
@@ -11,7 +11,9 @@ import {
   deleteFeed,
   recalcAllFeedUnreadCounts,
   reorderFolders,
+  toggleFeedPin,
 } from '@/lib/storage/db';
+import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
@@ -73,7 +75,7 @@ export const Sidebar: React.FC = () => {
   const droppedRef = useRef(false);
 
   const rootFeeds = useMemo(
-    () => feeds.filter(f => !f.folderId).sort((a, b) => (a.sortOrder ?? a.createdAt) - (b.sortOrder ?? b.createdAt)),
+    () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
     [feeds]
   );
 
@@ -86,8 +88,8 @@ export const Sidebar: React.FC = () => {
         map.set(feed.folderId, list);
       }
     }
-    for (const list of map.values()) {
-      list.sort((a, b) => (a.sortOrder ?? a.createdAt) - (b.sortOrder ?? b.createdAt));
+    for (const [folderId, list] of map) {
+      map.set(folderId, sortFeedsByPinned(list));
     }
     return map;
   }, [feeds]);
@@ -352,6 +354,11 @@ export const Sidebar: React.FC = () => {
     }
   };
 
+  const handleToggleFeedPin = async (feedId: string) => {
+    await toggleFeedPin(feedId);
+    await loadFeeds();
+  };
+
   const handleDeleteFolder = async (folderId: string) => {
     if (!confirm(t('sidebar.confirmDeleteFolder'))) return;
     try {
@@ -387,31 +394,57 @@ export const Sidebar: React.FC = () => {
         },
       ]}
     >
-      <button
-        draggable
-        onDragStart={e => handleDragStart(e, { type: 'feed', id: feed.id })}
-        onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
-        onDragEnd={handleDragEnd}
-        onDrop={e => e.preventDefault()}
-        onClick={() => handleFeedClick(feed.id)}
-        className={cn(
-          'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
-          indent && 'pl-8',
-          'hover:bg-gray-100 dark:hover:bg-gray-800',
-          uiState.selectedFeedId === feed.id
-            ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-            : 'text-gray-700 dark:text-gray-300',
-          dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
-        )}
-      >
-        {feed.favicon ? (
-          <img src={feed.favicon} alt="" className="w-4 h-4 flex-shrink-0" />
-        ) : (
-          <Rss className="w-4 h-4 flex-shrink-0" />
-        )}
-        <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-        <CountBadge count={feed.unreadCount ?? 0} />
-      </button>
+      <div className="group relative w-full max-w-full min-w-0">
+        <button
+          draggable
+          onDragStart={e => handleDragStart(e, { type: 'feed', id: feed.id })}
+          onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
+          onDragEnd={handleDragEnd}
+          onDrop={e => e.preventDefault()}
+          onClick={() => handleFeedClick(feed.id)}
+          className={cn(
+            'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-2 pr-8 text-sm transition-colors',
+            indent && 'pl-8',
+            'hover:bg-gray-100 dark:hover:bg-gray-800',
+            uiState.selectedFeedId === feed.id
+              ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
+              : 'text-gray-700 dark:text-gray-300',
+            dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
+          )}
+        >
+          {feed.favicon ? (
+            <img src={feed.favicon} alt="" className="w-4 h-4 flex-shrink-0" />
+          ) : (
+            <Rss className="w-4 h-4 flex-shrink-0" />
+          )}
+          <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
+          <CountBadge count={feed.unreadCount ?? 0} />
+        </button>
+        <button
+          type="button"
+          onClick={e => {
+            e.stopPropagation();
+            handleToggleFeedPin(feed.id);
+          }}
+          title={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
+          aria-label={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
+          aria-pressed={!!feed.isPinned}
+          className={cn(
+            'absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity',
+            'hover:bg-gray-200 dark:hover:bg-gray-700 focus-visible:opacity-100',
+            feed.isPinned
+              ? 'opacity-100'
+              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:pointer-events-auto'
+          )}
+        >
+          <Pin
+            className={cn(
+              'w-3.5 h-3.5',
+              feed.isPinned ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'
+            )}
+          />
+        </button>
+      </div>
     </ContextMenu>
   );
 

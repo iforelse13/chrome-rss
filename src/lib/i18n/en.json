@@ -98,7 +98,9 @@
     "confirmDeleteFeed": "Are you sure you want to delete this feed? This cannot be undone and all related articles will also be deleted.",
     "confirmDeleteFolder": "Are you sure you want to delete this folder? Its feeds will be moved to uncategorized.",
     "deleteFeedFailed": "Failed to delete feed, please try again later",
-    "deleteFolderFailed": "Failed to delete folder, please try again later"
+    "deleteFolderFailed": "Failed to delete folder, please try again later",
+    "pin": "Pin to top",
+    "unpin": "Unpin"
   },
   "toolbar": {
     "refresh": "Refresh",
