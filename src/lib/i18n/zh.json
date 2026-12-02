@@ -16,6 +16,7 @@
     "themeDark": "深色",
     "themeAuto": "跟随系统",
     "updateInterval": "默认更新间隔（分钟）",
+    "updateIntervalDesc": "新建订阅源默认使用这个间隔；单个订阅源可在「更改订阅源」里单独设置。",
     "enableNotifications": "开启通知",
     "autoFetchFullContent": "默认获取文章全文",
     "autoFetchFullContentDesc": "打开文章时自动从原始网页获取完整内容。多数订阅源的 RSS 已包含完整正文，开启后可能反而丢失图片与信息，建议保持关闭。",
@@ -204,7 +205,11 @@
     "save": "保存",
     "saveFailed": "保存失败，请稍后重试",
     "fullContentFetchLabel": "自动获取文章全文",
-    "fullContentFetchDesc": "打开文章时，自动从原始网页获取完整内容（适合只提供摘要的订阅源）。"
+    "fullContentFetchDesc": "打开文章时，自动从原始网页获取完整内容（适合只提供摘要的订阅源）。",
+    "updateIntervalLabel": "更新间隔（分钟）",
+    "updateIntervalPlaceholder": "留空则使用全局默认（{{minutes}} 分钟）",
+    "updateIntervalDesc": "留空表示使用设置里的全局默认间隔（当前 {{minutes}} 分钟）。更新越频繁请求越多。",
+    "updateIntervalInvalid": "更新间隔必须是大于 0 的分钟数"
   },
   "addFolder": {
     "title": "新建文件夹",

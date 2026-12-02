@@ -9,7 +9,7 @@ export interface Feed {
   favicon?: string;
   folderId?: string;
   sortOrder?: number;
-  updateInterval: number; // in minutes
+  updateInterval: number; // in minutes; 0 或负数表示使用全局默认（settings.defaultUpdateInterval）
   lastFetchTime: number;
   lastFetchStatus: 'success' | 'error' | 'pending';
   lastFetchError?: string;

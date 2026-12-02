@@ -89,7 +89,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           link: rssFeed.link || entry.htmlUrl,
           favicon,
           folderId,
-          updateInterval: 30,
+          // 0 = 跟随全局默认间隔（settings.defaultUpdateInterval）
+          updateInterval: 0,
           lastFetchTime: Date.now(),
           lastFetchStatus: 'success',
           unreadCount: rssFeed.items.length,

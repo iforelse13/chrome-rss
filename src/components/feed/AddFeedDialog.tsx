@@ -51,7 +51,9 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
         link: rssFeed.link,
         favicon,
         folderId: folderId || undefined,
-        updateInterval: 30,
+        // 0 = 跟随全局默认间隔（settings.defaultUpdateInterval），
+        // 之后在设置里改默认值时，新建的 feed 会自动跟着变
+        updateInterval: 0,
         lastFetchTime: Date.now(),
         lastFetchStatus: 'success',
         unreadCount: rssFeed.items.length,

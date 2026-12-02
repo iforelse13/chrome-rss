@@ -25,3 +25,16 @@ describe('AI provider settings normalization', () => {
     expect(providers.map(provider => provider.id)).toEqual(['same', 'same-2']);
   });
 });
+
+describe('defaultUpdateInterval normalization', () => {
+  it('keeps a positive value as is', () => {
+    expect(normalizeSettings({ defaultUpdateInterval: 30 }).defaultUpdateInterval).toBe(30);
+  });
+
+  it('falls back to the default when the stored value is missing or invalid', () => {
+    expect(normalizeSettings({}).defaultUpdateInterval).toBe(15);
+    expect(normalizeSettings({ defaultUpdateInterval: 0 }).defaultUpdateInterval).toBe(15);
+    expect(normalizeSettings({ defaultUpdateInterval: -10 }).defaultUpdateInterval).toBe(15);
+    expect(normalizeSettings({ defaultUpdateInterval: Number.NaN }).defaultUpdateInterval).toBe(15);
+  });
+});

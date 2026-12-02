@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import type { Feed } from '@/types';
 import { updateFeed } from '@/lib/storage/db';
+import { normalizeUpdateInterval } from '@/lib/fetcher/feed-scheduler';
+import { useAppStore } from '@/store';
 
 interface EditFeedDialogProps {
   open: boolean;
@@ -22,17 +24,23 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
   onSaved,
 }) => {
   const { t } = useTranslation();
+  const settings = useAppStore(state => state.settings);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [fullContentFetch, setFullContentFetch] = useState(false);
+  const [updateInterval, setUpdateInterval] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const globalInterval = normalizeUpdateInterval(settings?.defaultUpdateInterval);
 
   useEffect(() => {
     if (feed) {
       setName(feed.title);
       setUrl(feed.url);
       setFullContentFetch(!!feed.fullContentFetch);
+      // 无效间隔（0、负数）在库里的含义是「用全局默认」，输入框留空表示同样的意思
+      setUpdateInterval(feed.updateInterval > 0 ? String(feed.updateInterval) : '');
       setError('');
     }
   }, [feed, open]);
@@ -56,6 +64,18 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
       return;
     }
 
+    // 留空 = 使用全局默认（存 0）；填写了非正数视为非法输入
+    const trimmedInterval = updateInterval.trim();
+    let nextUpdateInterval = 0;
+    if (trimmedInterval !== '') {
+      const parsed = Number(trimmedInterval);
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        setError(t('editFeed.updateIntervalInvalid'));
+        return;
+      }
+      nextUpdateInterval = Math.round(parsed);
+    }
+
     setLoading(true);
     setError('');
     try {
@@ -66,6 +86,7 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
         title: trimmedName,
         url: trimmedUrl,
         fullContentFetch,
+        updateInterval: nextUpdateInterval,
         ...(urlChanged ? { etag: undefined, lastModified: undefined } : {}),
       });
       onOpenChange(false);
@@ -153,6 +174,26 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
                   {t('editFeed.fullContentFetchDesc')}
                 </p>
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="feed-update-interval"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
+                {t('editFeed.updateIntervalLabel')}
+              </label>
+              <Input
+                id="feed-update-interval"
+                type="number"
+                min="1"
+                placeholder={t('editFeed.updateIntervalPlaceholder', { minutes: globalInterval })}
+                value={updateInterval}
+                onChange={(e) => setUpdateInterval(e.target.value)}
+              />
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                {t('editFeed.updateIntervalDesc', { minutes: globalInterval })}
+              </p>
             </div>
 
             {error && (
