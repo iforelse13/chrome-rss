@@ -70,6 +70,7 @@ async function updateAllFeeds(force = false) {
     const feeds = await getAllFeeds();
     let updatedCount = 0;
     let newArticlesCount = 0;
+    let notModifiedCount = 0;
 
     for (const feed of feeds) {
       // Check if feed needs update based on its update interval
@@ -90,13 +91,18 @@ async function updateAllFeeds(force = false) {
       if (result.success) {
         updatedCount++;
         newArticlesCount += result.newArticlesCount || 0;
+        // 304 说明条件请求生效、整篇正文都没下载，单独打一行便于确认节省是否发生
+        if (result.notModified) {
+          notModifiedCount++;
+          console.log(`Not modified (304), skipped download: ${feed.title}`);
+        }
       }
 
       // Add small delay between requests to avoid overwhelming servers
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
 
-    console.log(`Feed update complete. Updated ${updatedCount} feeds, ${newArticlesCount} new articles`);
+    console.log(`Feed update complete. Updated ${updatedCount} feeds (${notModifiedCount} not modified), ${newArticlesCount} new articles`);
 
     await updateUnreadBadge();
 
