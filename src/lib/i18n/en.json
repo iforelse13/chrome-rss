@@ -120,7 +120,15 @@
     "markUnread": "Mark as unread",
     "filterAll": "All",
     "filterUnread": "Unread",
-    "filterStarred": "Starred"
+    "filterStarred": "Starred",
+    "contextMenu": "Article actions",
+    "contextMarkRead": "Mark as read",
+    "contextMarkUnread": "Mark as unread",
+    "contextStar": "Star",
+    "contextUnstar": "Unstar",
+    "contextCopyLink": "Copy link",
+    "contextCopied": "Copied",
+    "contextOpenInNewTab": "Open original in new tab"
   },
   "articleReader": {
     "selectArticle": "Select an article to read",

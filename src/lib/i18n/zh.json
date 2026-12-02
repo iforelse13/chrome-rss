@@ -120,7 +120,15 @@
     "markUnread": "标记未读",
     "filterAll": "全部",
     "filterUnread": "未读",
-    "filterStarred": "收藏"
+    "filterStarred": "收藏",
+    "contextMenu": "文章操作",
+    "contextMarkRead": "标为已读",
+    "contextMarkUnread": "标为未读",
+    "contextStar": "收藏",
+    "contextUnstar": "取消收藏",
+    "contextCopyLink": "复制链接",
+    "contextCopied": "已复制",
+    "contextOpenInNewTab": "在新标签页打开原文"
   },
   "articleReader": {
     "selectArticle": "选择一篇文章阅读",

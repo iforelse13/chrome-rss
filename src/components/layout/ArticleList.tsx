@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 import { Star, Circle, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ import type { ArticlePresentation } from '@/lib/ai/presentation';
 import { getArticlePresentations } from '@/lib/ai/presentation';
 import { cn, formatRelativeTime, stripHtml, truncateText } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { ArticleContextMenu } from './ArticleContextMenu';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
 import { pickTorrentUrl } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
@@ -580,6 +581,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
 }) => {
   const itemRef = useRef<HTMLDivElement | null>(null);
   const hasMarkedRef = useRef(false);
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -618,6 +620,21 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
     onToggleRead();
   };
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // 键盘菜单键（Shift+F10）触发时没有鼠标坐标，退回到条目左上角，
+    // 否则菜单会跑到视口 (0,0)。越界部分由菜单自己夹回可视区。
+    if (e.clientX === 0 && e.clientY === 0) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setMenuPosition({ x: rect.left + 8, y: rect.top + 8 });
+      return;
+    }
+    setMenuPosition({ x: e.clientX, y: e.clientY });
+  };
+
+  const closeContextMenu = useCallback(() => setMenuPosition(null), []);
+
   const hasSummary = !!article.summary?.text;
   // 列表里只做一个极轻量的种子标记，详细数据留给阅读器
   const hasTorrent = !!pickTorrentUrl(article) || (article.magnets?.length ?? 0) > 0;
@@ -638,6 +655,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
         registerRef(node);
       }}
       onClick={onClick}
+      onContextMenu={handleContextMenu}
       className={cn(
         'p-3 border-b border-gray-200 dark:border-gray-800 cursor-pointer transition-colors',
         'hover:bg-gray-50 dark:hover:bg-gray-800',
@@ -729,6 +747,16 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
           </button>
         </div>
       </div>
+
+      {menuPosition && (
+        <ArticleContextMenu
+          article={article}
+          position={menuPosition}
+          onClose={closeContextMenu}
+          onToggleRead={onToggleRead}
+          onToggleStar={onToggleStar}
+        />
+      )}
     </div>
   );
 };
