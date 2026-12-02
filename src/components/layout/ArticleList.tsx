@@ -17,6 +17,7 @@ import { cn, formatRelativeTime, stripHtml, truncateText } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ArticleContextMenu } from './ArticleContextMenu';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { shouldAutoMarkRead } from '@/lib/utils/auto-read';
 import { pickTorrentUrl } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
 
@@ -318,12 +319,18 @@ export const ArticleList: React.FC = () => {
   const maybeAutoRead = () => {
     if (!settings?.markAsReadOnScroll) return;
     const threshold = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+
     itemRefs.current.forEach((node, id) => {
       if (!node) return;
-      const top = node.getBoundingClientRect().top;
-      if (top <= threshold) {
-        markArticleAsReadById(id);
-      }
+      const rect = node.getBoundingClientRect();
+
+      // 只标记「已经整条滚出可视区上方」的文章。
+      // 原来只比较 top <= threshold，会让刚打开、仍在可视区内的第一篇
+      // 被立刻标为已读（它的 top 恰好在阈值附近）。这里额外要求元素的
+      // 底边也已越过阈值，即确实滚过去了，而不是仅仅贴近顶部。
+      if (rect.bottom > threshold) return;
+
+      markArticleAsReadById(id);
     });
   };
 
@@ -584,6 +591,13 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const { t } = useTranslation();
 
+  // 回调与阈值放进 ref：它们每帧都会产生新引用，若作为 effect 依赖会让
+  // effect 反复重建、hasMarkedRef 被重置，用户手动标回未读后会被立刻改回已读。
+  const getThresholdRef = useRef(getThreshold);
+  const onAutoReadRef = useRef(onAutoRead);
+  getThresholdRef.current = getThreshold;
+  onAutoReadRef.current = onAutoRead;
+
   useEffect(() => {
     if (!enableAutoRead) return;
     const node = itemRef.current;
@@ -592,12 +606,17 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
     hasMarkedRef.current = article.isRead;
 
     const check = () => {
-      if (hasMarkedRef.current || article.isRead) return;
-      const top = node.getBoundingClientRect().top;
-      if (top <= getThreshold()) {
-        hasMarkedRef.current = true;
-        onAutoRead();
-      }
+      const rect = node.getBoundingClientRect();
+      const shouldMark = shouldAutoMarkRead({
+        itemTop: rect.top,
+        itemBottom: rect.bottom,
+        threshold: getThresholdRef.current(),
+        isRead: article.isRead,
+        alreadyMarked: hasMarkedRef.current,
+      });
+      if (!shouldMark) return;
+      hasMarkedRef.current = true;
+      onAutoReadRef.current();
     };
 
     const observer = new IntersectionObserver(() => check(), {
@@ -608,7 +627,9 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
     check();
 
     return () => observer.disconnect();
-  }, [article.isRead, enableAutoRead, onAutoRead, getThreshold]);
+    // 只在「已读状态」与「是否启用」变化时重建：这两个是语义上的触发条件，
+    // 其余依赖走 ref，避免每帧重建
+  }, [article.isRead, enableAutoRead]);
 
   const handleStarClick = (e: React.MouseEvent) => {
     e.stopPropagation();
