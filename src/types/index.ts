@@ -302,6 +302,8 @@ export interface Settings {
   showAttentionHighlights: boolean;
   showArticleQuality: boolean;
   autoFetchFullContent: boolean;
+  /** 是否在阅读器工具栏显示「获取全文」按钮，默认关闭 */
+  showFetchFullContentButton: boolean;
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
 }

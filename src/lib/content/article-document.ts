@@ -7,11 +7,10 @@ import type {
 } from '@/types';
 import { recoverLazyMedia, resolveArticleUrls } from './media';
 import { sanitizeArticleHtml } from './sanitize';
-import { stripTrackerNoise } from './tracker-filter';
 import { unprotectCloudflareEmails } from './email-protection';
 import { normalizeSectionHeadings, relocateMetaSections } from './headings';
 
-// 3: 还原 Cloudflare 混淆邮箱；tracker 噪音识别补充 annonuce 拼写与相邻裸链接块
+// 3: 还原 Cloudflare 混淆邮箱（Readability 会把链接改写成绝对 URL）
 export const ARTICLE_DOCUMENT_PIPELINE_VERSION = 3;
 
 const ENTITY_TAG_PATTERN = /&lt;\s*(\/?\s*(?:img|br|hr|source|video|audio|picture|figure|figcaption|p|div|span|a|table|tbody|thead|tfoot|tr|td|th|ul|ol|li|h[1-6]|blockquote|pre|code|em|strong|b|i|u|s|del|ins|mark|sub|sup|iframe)\b)([^]*?)&gt;/gi;
@@ -95,12 +94,18 @@ export function selectArticleContent(article: Article): {
   source: ArticleContentSource;
   html: string;
 } | null {
-  // 【实验分支 fork/main-dev-test1】不做全文抓取，只用 RSS 自带内容。
-  // 目的：验证「直接渲染 RSS」是否就足够，从而彻底绕开全文提取
-  // （Readability 丢弃正文容器、图片消失、信息不全）这一整类问题。
-  // 已抓取过的 fullContent 仍留在数据库里，但这里不读取。
+  // RSS 侧的正文：content 优先（同样内容时它更结构化），其次 description
   const rssHtml = article.content?.trim() ? article.content : article.description;
+  const fullHtml = article.fullContent?.trim() ? article.fullContent : undefined;
 
+  // 是否抓取全文已由设置控制（默认关闭）。若用户手动抓取过，
+  // 这里与 RSS 内容合并，避免任一方的独有信息被丢弃。
+  if (fullHtml && rssHtml?.trim()) {
+    const merged = mergeArticleContent(fullHtml, rssHtml);
+    return { source: 'fullContent', html: merged };
+  }
+
+  if (fullHtml) return { source: 'fullContent', html: fullHtml };
   if (rssHtml?.trim()) {
     return { source: article.content?.trim() ? 'content' : 'description', html: rssHtml };
   }
@@ -226,8 +231,6 @@ export async function buildArticleDocument(article: Article): Promise<ArticleDoc
   container.innerHTML = sanitizeArticleHtml(selected.html.replace(ENTITY_TAG_PATTERN, '<$1$2>'));
   // Cloudflare 混淆的邮箱要先还原，否则清洗后只剩 "[email protected]"
   container.innerHTML = unprotectCloudflareEmails(container.innerHTML);
-  // 种子站的 tracker 列表对阅读无价值，先摘掉再进管线
-  container.innerHTML = stripTrackerNoise(container.innerHTML);
   // 「文件清单 + 文件总数 + 特征码」这类标题与元信息混排的标题降级为段落，
   // 否则整行会按 h2 字号显示
   normalizeSectionHeadings(container);

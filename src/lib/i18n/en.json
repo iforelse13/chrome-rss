@@ -18,7 +18,7 @@
     "updateInterval": "Default update interval (minutes)",
     "enableNotifications": "Enable Notifications",
     "autoFetchFullContent": "Auto-fetch full content by default",
-    "autoFetchFullContentDesc": "Automatically fetch full content from the original webpage when opening articles. Can be overridden per feed.",
+    "autoFetchFullContentDesc": "Automatically fetch full text from the original page when opening an article. Most feeds already include complete content, and fetching may drop images and details, so keeping this off is recommended.",
     "maxArticlesPerFeed": "Max articles per feed",
     "articleRetentionDays": "Article retention (days)",
     "readingStyle": "Reading Style",
@@ -54,7 +54,9 @@
     "articleExcerptLinesDesc": "Maximum lines to display for each article excerpt in the list.",
     "linesCount1": "1 line",
     "linesCount2": "2 lines",
-    "linesCount3": "3 lines"
+    "linesCount3": "3 lines",
+    "showFetchFullContentButton": "Show \"Fetch Full Content\" button",
+    "showFetchFullContentButtonDesc": "Display the button in the reader toolbar to manually fetch full text from the original page. The result may duplicate or miss RSS content, so this is off by default."
   },
   "sidebar": {
     "feeds": "Feeds",

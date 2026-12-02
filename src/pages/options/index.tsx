@@ -386,9 +386,29 @@ const Options: React.FC = () => {
             </div>
             <input
               type="checkbox"
-              checked={settings.autoFetchFullContent ?? true}
+              checked={settings.autoFetchFullContent ?? false}
               onChange={(e) =>
                 setSettings({ ...settings, autoFetchFullContent: e.target.checked })
+              }
+              className="w-4 h-4"
+            />
+          </div>
+
+          {/* Show Fetch Full Content Button */}
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t('settings.showFetchFullContentButton')}
+              </label>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('settings.showFetchFullContentButtonDesc')}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.showFetchFullContentButton ?? false}
+              onChange={(e) =>
+                setSettings({ ...settings, showFetchFullContentButton: e.target.checked })
               }
               className="w-4 h-4"
             />
