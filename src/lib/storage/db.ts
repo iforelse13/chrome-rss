@@ -156,7 +156,8 @@ const defaultSettings = {
   maxArticlesPerFeed: 500,
   articleRetentionDays: 365,
   openLinksInNewTab: true,
-  markAsReadOnScroll: true,
+  // 默认关闭：滚动即已读容易造成「还没看就被标掉」，交给用户主动开启
+  markAsReadOnScroll: false,
   removeScrollReadInUnreadMode: false,
   fontSize: 'small' as const,
   fontFamily: 'system-ui',
