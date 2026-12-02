@@ -19,6 +19,8 @@ export interface Feed {
   etag?: string;
   /** 上次抓取返回的 Last-Modified（原样保存 HTTP 时间串），用于发 If-Modified-Since */
   lastModified?: string;
+  /** 是否在侧栏置顶显示 */
+  isPinned?: boolean;
   createdAt: number;
   updatedAt: number;
 }

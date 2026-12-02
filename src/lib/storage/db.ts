@@ -296,6 +296,17 @@ export async function updateFeedSortOrders(
   });
 }
 
+// `isPinned` is a non-indexed field, so flipping it needs no schema version bump.
+export async function toggleFeedPin(feedId: string): Promise<void> {
+  const feed = await db.feeds.get(feedId);
+  if (feed) {
+    await db.feeds.update(feedId, {
+      isPinned: !feed.isPinned,
+      updatedAt: Date.now(),
+    });
+  }
+}
+
 export async function deleteFeed(id: string): Promise<void> {
   const articleIds = await db.articles.where('feedId').equals(id).primaryKeys();
   await db.transaction(

@@ -1,5 +1,8 @@
 # Node modules
 node_modules/
+# 软链接形式的 node_modules（git worktree 共用依赖时会用到）不会被上面的
+# 目录规则匹配，这里显式忽略，避免误把软链接本身提交进仓库
+node_modules
 
 # Logs
 logs
