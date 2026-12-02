@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FilterEditDialog } from './FilterEditDialog';
 import type { FeedFilter } from '@/types';
+import { useTranslation } from 'react-i18next';
 
 interface FilterListProps {
   filters: FeedFilter[];
@@ -21,6 +22,7 @@ export const FilterList: React.FC<FilterListProps> = ({
   onDelete,
   onToggle,
 }) => {
+  const { t } = useTranslation();
   const [editFilter, setEditFilter] = useState<FeedFilter | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -32,10 +34,10 @@ export const FilterList: React.FC<FilterListProps> = ({
 
   const getActionLabels = (filter: FeedFilter) => {
     const map: Record<string, string> = {
-      'mark-read': '已读',
-      'star': '加星',
-      'delete': '删除',
-      'add-tag': '标签',
+      'mark-read': t('filter.actionLabelMarkRead'),
+      'star': t('filter.actionLabelStar'),
+      'delete': t('filter.actionLabelDelete'),
+      'add-tag': t('filter.actionLabelAddTag'),
     };
     return filter.actions.map(a => map[a.type] || a.type).join('、');
   };
@@ -102,7 +104,7 @@ export const FilterList: React.FC<FilterListProps> = ({
                         {getScopeLabel(filter)}
                       </span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {filter.conditionOperator === 'AND' ? '全部满足' : '任一满足'}
+                        {filter.conditionOperator === 'AND' ? t('filter.filterAllMatch') : t('filter.filterAnyMatch')}
                       </span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">
                         → {getActionLabels(filter)}

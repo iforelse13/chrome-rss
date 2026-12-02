@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 种子附件下载：识别 RSS 中的 .torrent 附件并显示下载按钮；单个附件直接下载，多个附件提供下拉选择。兼容 nyaa.si（`.torrent` 直链）、mikanani.me（标准 enclosure）与 miobt.com（跳转式 enclosure）三种结构
+- 种子元数据展示：解析 `nyaa:seeders` / `nyaa:leechers` / `nyaa:size`，阅读器与列表均显示做种情况
+- 磁力链接支持：从正文提取 `magnet:` 链接并提供复制；nyaa 的 infoHash 会自动补出磁力链接
+- 「显示『获取全文』按钮」设置项：控制阅读器工具栏中手动抓取全文的入口
+
+### 变更
+
+- 「默认获取文章全文」默认值由开启改为关闭。多数订阅源的 RSS 已包含完整正文，自动抓取详情页反而可能丢失图片与信息
+- 全文抓取改为可选能力：抓取结果与 RSS 内容合并显示，任一方独有的信息都不再被丢弃
+- 正文提取策略调整：优先按正文容器（如 `div.intro`）提取，失败时回退 Readability。修复部分站点详情与配图被误判为页脚噪声而整体丢失的问题
+- 文章图片不再强制铺满宽度（`w-full` → `max-w-full`），小图保持原始尺寸，加载失败的图收为小尺寸占位块而非撑满屏幕
+
+### 修复
+
+- Cloudflare 混淆邮箱无法还原：按官方算法本地解码 `email-protection` 链接，显示真实地址并输出为 `mailto:`。注意 Readability 会把链接改写成绝对 URL，匹配时需兼容该形态
+- 正文解析前未清洗导致 CSP 违规：远程 HTML 中的 `onerror` / `onclick` 会在 `innerHTML` 解析时被尝试编译，在扩展 CSP 下触发 "Executing inline event handler violates the Content Security Policy"。改为在任何解析器接触前先做字符串级剥离
+- 旧文章缺少附件字段：更新流程只插入新文章、从不回写已有文章，导致功能上线前入库的文章看不到下载按钮。新增按 guid 补齐逻辑，只补空缺不覆盖已有值
+- imgur 页面链接无法显示：原文把 `imgur.com/<id>` 这类页面地址写进 `<img src>`，返回的是 HTML 而非图片。自动转换为 `i.imgur.com/<id>.jpg` 直链
+- 图片加载失败样式在重新渲染后丢失：`dangerouslySetInnerHTML` 内容变化时 React 会替换 DOM 子树，失败标记随之丢失。改为用 ref 记录已失败地址，新元素挂载时立即补回
+
 ## [1.2.0] - 2026-08-05
 
 ### 新增

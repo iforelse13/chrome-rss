@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import type { FilterCondition } from '@/types';
 import { Input } from '@/components/ui/Input';
+import { useTranslation } from 'react-i18next';
 
 interface FilterConditionRowProps {
   condition: FilterCondition;
@@ -14,6 +15,7 @@ export const FilterConditionRow: React.FC<FilterConditionRowProps> = ({
   onChange,
   onRemove,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2">
       <select
@@ -32,10 +34,10 @@ export const FilterConditionRow: React.FC<FilterConditionRowProps> = ({
         onChange={(e) => onChange({ ...condition, operator: e.target.value as FilterCondition['operator'] })}
         className="px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
       >
-        <option value="contains">包含</option>
-        <option value="not_contains">不包含</option>
-        <option value="equals">等于</option>
-        <option value="matches">匹配</option>
+        <option value="contains">{t('filter.opContains')}</option>
+        <option value="not_contains">{t('filter.opNotContains')}</option>
+        <option value="equals">{t('filter.opEquals')}</option>
+        <option value="matches">{t('filter.opMatches')}</option>
       </select>
 
       <Input

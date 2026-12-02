@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollArea } from '@/components/ui/ScrollArea';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store';
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { Digest, TitleTranslationData } from '@/types';
 
 export const DigestView: React.FC = () => {
+  const { t } = useTranslation();
   const { setUIState } = useAppStore();
   const [digest, setDigest] = useState<Digest | undefined>();
   const [loading, setLoading] = useState(true);
@@ -120,7 +122,7 @@ export const DigestView: React.FC = () => {
                   item.importance === 'medium' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300' :
                   'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                 )}>
-                  {item.importance === 'high' ? '重要' : item.importance === 'medium' ? '推荐' : '一般'}
+                  {item.importance === 'high' ? t('digest.importanceHigh') : item.importance === 'medium' ? t('digest.importanceMedium') : t('digest.importanceLow')}
                 </span>
                 <div className="flex-1 min-w-0">
                   <button

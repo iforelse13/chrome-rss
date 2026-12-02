@@ -14,12 +14,13 @@ import '@/index.css';
 
 type SettingsSection = 'general' | 'feeds-storage' | 'reading' | 'translation' | 'ai-services';
 
+// 文案走 i18n：labelKey / descriptionKey 由组件内用 t() 解析
 const SETTINGS_SECTIONS = [
-  { id: 'general' as const, label: '通用', description: '语言、主题与通知', icon: SettingsIcon },
-  { id: 'feeds-storage' as const, label: '订阅与存储', description: '更新、全文与文章保留', icon: Rss },
-  { id: 'reading' as const, label: '阅读体验', description: '阅读行为与显示样式', icon: BookOpen },
-  { id: 'translation' as const, label: '翻译与洞察', description: '翻译、重点与质量提示', icon: Languages },
-  { id: 'ai-services' as const, label: 'AI 服务', description: '模型、备用服务与评测', icon: Sparkles },
+  { id: 'general' as const, labelKey: 'settings.navGeneral', descriptionKey: 'settings.navGeneralDesc', icon: SettingsIcon },
+  { id: 'feeds-storage' as const, labelKey: 'settings.navFeedsStorage', descriptionKey: 'settings.navFeedsStorageDesc', icon: Rss },
+  { id: 'reading' as const, labelKey: 'settings.navReading', descriptionKey: 'settings.navReadingDesc', icon: BookOpen },
+  { id: 'translation' as const, labelKey: 'settings.navTranslation', descriptionKey: 'settings.navTranslationDesc', icon: Languages },
+  { id: 'ai-services' as const, labelKey: 'settings.navAiServices', descriptionKey: 'settings.navAiServicesDesc', icon: Sparkles },
 ];
 
 const HASH_TO_SECTION: Record<string, SettingsSection> = {
@@ -212,7 +213,7 @@ const Options: React.FC = () => {
         return;
       }
       if (!isValidEndpoint(settings.aiApiEndpoint.trim())) {
-        setSaveError('主服务商 API 地址必须是有效的 HTTP(S) 地址');
+        setSaveError(t('settings.errPrimaryEndpointInvalid'));
         return;
       }
       const invalidFallback = settings.aiFallbackProviders.find(provider =>
@@ -224,7 +225,7 @@ const Options: React.FC = () => {
         )
       );
       if (invalidFallback) {
-        setSaveError('请完整填写所有已启用备用服务商的名称、API 地址、API Key 和模型');
+        setSaveError(t('settings.errFallbackIncomplete'));
         return;
       }
     }
@@ -257,7 +258,7 @@ const Options: React.FC = () => {
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${activeSection === section.id ? 'bg-primary-600 text-white' : 'bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300'}`}
               >
                 <Icon className="h-4 w-4" />
-                {section.label}
+                {t(section.labelKey)}
               </button>
             );
           })}
@@ -276,8 +277,8 @@ const Options: React.FC = () => {
                 >
                   <Icon className="mt-0.5 h-5 w-5 shrink-0" />
                   <span>
-                    <span className="block text-sm font-medium">{section.label}</span>
-                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{section.description}</span>
+                    <span className="block text-sm font-medium">{t(section.labelKey)}</span>
+                    <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">{t(section.descriptionKey)}</span>
                   </span>
                 </button>
               );
@@ -287,8 +288,8 @@ const Options: React.FC = () => {
           <div className="min-w-0">
             <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
               <div className="mb-6 border-b border-gray-200 pb-4 dark:border-gray-800">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{currentSection.label}</h2>
-                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{currentSection.description}</p>
+                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t(currentSection.labelKey)}</h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t(currentSection.descriptionKey)}</p>
               </div>
               <div className="space-y-6">
           {activeSection === 'general' && (
@@ -685,9 +686,9 @@ const Options: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">正文翻译方式</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.bodyTranslationProvider')}</label>
                   <select value={settings.bodyTranslationProvider} onChange={(e) => setSettings({ ...settings, bodyTranslationProvider: e.target.value as Settings['bodyTranslationProvider'] })} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800">
-                    <option value="ai">AI 分段翻译</option>
+                    <option value="ai">{t('settings.bodyProviderAi')}</option>
                     <option value="google">Google 机翻</option>
                   </select>
                 </div>
@@ -696,27 +697,27 @@ const Options: React.FC = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">默认阅读视图</label>
                   <select value={settings.defaultTranslationView} onChange={(e) => setSettings({ ...settings, defaultTranslationView: e.target.value as Settings['defaultTranslationView'] })} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800">
                     <option value="original">原文</option>
-                    <option value="translated">中译</option>
-                    <option value="bilingual">双语对照</option>
+                    <option value="translated">{t('settings.defaultViewTranslated')}</option>
+                    <option value="bilingual">{t('settings.defaultViewBilingual')}</option>
                   </select>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">自动翻译英文标题</label>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">只处理最近加载且尚未翻译的英文标题。</p>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('settings.autoTranslateTitles')}</label>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t('settings.autoTranslateTitlesDesc')}</p>
                   </div>
                   <input type="checkbox" checked={settings.aiAutoTranslateTitles} onChange={(e) => setSettings({ ...settings, aiAutoTranslateTitles: e.target.checked })} className="w-4 h-4" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">标题翻译批量上限</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.titleTranslationBatchLimit')}</label>
                   <Input type="number" min="1" max="40" value={settings.aiTitleTranslationBatchLimit} onChange={(e) => setSettings({ ...settings, aiTitleTranslationBatchLimit: Math.max(1, Math.min(40, Number(e.target.value) || 40)) })} />
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={settings.showAttentionHighlights} onChange={(e) => setSettings({ ...settings, showAttentionHighlights: e.target.checked })} />显示 AI 重点高亮</label>
-                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={settings.showArticleQuality} onChange={(e) => setSettings({ ...settings, showArticleQuality: e.target.checked })} />显示文章质量依据</label>
+                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={settings.showArticleQuality} onChange={(e) => setSettings({ ...settings, showArticleQuality: e.target.checked })} />{t('settings.showArticleQuality')}</label>
                   <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={settings.aiAutoAnalyzeOnOpen} onChange={(e) => setSettings({ ...settings, aiAutoAnalyzeOnOpen: e.target.checked })} />打开文章时自动分析</label>
                 </div>
 
@@ -790,8 +791,8 @@ const Options: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-medium text-gray-900 dark:text-gray-100">备用服务商（可选）</h3>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">主服务临时不可用时，按列表顺序尝试。</p>
+                      <h3 className="font-medium text-gray-900 dark:text-gray-100">{t('settings.fallbackProviders')}</h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('settings.fallbackProvidersDesc')}</p>
                     </div>
                     <Button
                       variant="outline"
@@ -912,7 +913,7 @@ const Options: React.FC = () => {
                     固定样本分数只检查 JSON、字段完整度、事实锚点及术语保留；请结合输出预览判断表达质量。
                   </p>
                   {benchmarkCancelled && (
-                    <p className="text-sm text-amber-600 dark:text-amber-400">测试已取消，已完成结果仍保留。</p>
+                    <p className="text-sm text-amber-600 dark:text-amber-400">{t('settings.benchmarkCancelled')}</p>
                   )}
                   <div className="space-y-3">
                     {benchmarkProviders.map(provider => {
@@ -952,7 +953,7 @@ const Options: React.FC = () => {
                           {results.map(result => (
                             <details key={`${result.task}-${result.attempt}`} className="mt-2 text-xs">
                               <summary className="cursor-pointer text-gray-500">
-                                {result.task === 'summary' ? '摘要' : '翻译'} #{result.attempt} · {(result.latencyMs / 1000).toFixed(2)}s · 质量 {result.qualityScore}
+                                {result.task === 'summary' ? t('settings.taskSummary') : t('settings.taskTranslation')} #{result.attempt} · {(result.latencyMs / 1000).toFixed(2)}s · {t('settings.qualityLabel')} {result.qualityScore}
                               </summary>
                               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-gray-700 dark:bg-gray-800 dark:text-gray-300">{result.preview}</pre>
                             </details>

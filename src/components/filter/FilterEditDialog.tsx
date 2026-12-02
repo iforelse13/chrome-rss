@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { FilterConditionRow } from './FilterConditionRow';
 import type { FeedFilter, FilterCondition, FilterAction } from '@/types';
+import { useTranslation } from 'react-i18next';
 
 interface FilterEditDialogProps {
   open: boolean;
@@ -24,11 +25,12 @@ function createEmptyCondition(): FilterCondition {
   };
 }
 
-const AVAILABLE_ACTIONS: { type: FilterAction['type']; label: string }[] = [
-  { type: 'mark-read', label: '标记已读' },
-  { type: 'star', label: '加星' },
-  { type: 'delete', label: '删除' },
-  { type: 'add-tag', label: '添加标签' },
+// 文案走 i18n，labelKey 在组件内用 t() 解析
+const AVAILABLE_ACTIONS: { type: FilterAction['type']; labelKey: string }[] = [
+  { type: 'mark-read', labelKey: 'filter.actionMarkRead' },
+  { type: 'star', labelKey: 'filter.actionStar' },
+  { type: 'delete', labelKey: 'filter.actionDelete' },
+  { type: 'add-tag', labelKey: 'filter.actionAddTag' },
 ];
 
 export const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
@@ -38,6 +40,7 @@ export const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
   feedOptions,
   onSave,
 }) => {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [feedId, setFeedId] = useState<string | undefined>(undefined);
   const [operator, setOperator] = useState<'AND' | 'OR'>('AND');
@@ -157,7 +160,7 @@ export const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                 onChange={(e) => setFeedId(e.target.value || undefined)}
                 className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
               >
-                <option value="">全局（所有订阅源）</option>
+                <option value="">{t('filter.filterGlobalScope')}</option>
                 {feedOptions.map(f => (
                   <option key={f.id} value={f.id}>{f.title}</option>
                 ))}
@@ -215,7 +218,7 @@ export const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                 执行动作
               </label>
               <div className="space-y-2">
-                {AVAILABLE_ACTIONS.map(({ type, label }) => (
+                {AVAILABLE_ACTIONS.map(({ type, labelKey }) => (
                   <label key={type} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input
                       type="checkbox"
@@ -223,7 +226,7 @@ export const FilterEditDialog: React.FC<FilterEditDialogProps> = ({
                       onChange={() => toggleAction(type)}
                       className="rounded"
                     />
-                    {label}
+                    {t(labelKey)}
                     {type === 'add-tag' && isActionChecked(type) && (
                       <Input
                         type="text"

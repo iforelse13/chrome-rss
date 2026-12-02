@@ -56,7 +56,33 @@
     "linesCount2": "2 lines",
     "linesCount3": "3 lines",
     "showFetchFullContentButton": "Show \"Fetch Full Content\" button",
-    "showFetchFullContentButtonDesc": "Display the button in the reader toolbar to manually fetch full text from the original page. The result may duplicate or miss RSS content, so this is off by default."
+    "showFetchFullContentButtonDesc": "Display the button in the reader toolbar to manually fetch full text from the original page. The result may duplicate or miss RSS content, so this is off by default.",
+    "navGeneral": "General",
+    "navGeneralDesc": "Language, theme and notifications",
+    "navFeedsStorage": "Feeds & Storage",
+    "navFeedsStorageDesc": "Updates, full text and retention",
+    "navReading": "Reading",
+    "navReadingDesc": "Reading behaviour and display",
+    "navTranslation": "Translation & Insights",
+    "navTranslationDesc": "Translation, highlights and quality hints",
+    "navAiServices": "AI Services",
+    "navAiServicesDesc": "Models, fallbacks and benchmarks",
+    "errPrimaryEndpointInvalid": "The primary provider API endpoint must be a valid HTTP(S) address",
+    "errFallbackIncomplete": "Fill in name, API endpoint, API key and model for every enabled fallback provider",
+    "bodyTranslationProvider": "Body translation method",
+    "bodyProviderAi": "AI segmented translation",
+    "defaultViewTranslated": "Translated",
+    "defaultViewBilingual": "Bilingual",
+    "autoTranslateTitles": "Auto-translate English titles",
+    "autoTranslateTitlesDesc": "Only titles loaded recently that have not been translated yet.",
+    "titleTranslationBatchLimit": "Title translation batch limit",
+    "showArticleQuality": "Show article quality evidence",
+    "fallbackProviders": "Fallback providers (optional)",
+    "fallbackProvidersDesc": "Tried in order when the primary service is temporarily unavailable.",
+    "benchmarkCancelled": "Test cancelled; completed results are kept.",
+    "taskSummary": "Summary",
+    "taskTranslation": "Translation",
+    "qualityLabel": "Quality"
   },
   "sidebar": {
     "feeds": "Feeds",
@@ -97,7 +123,7 @@
   "articleReader": {
     "selectArticle": "Select an article to read",
     "unread": "Unread",
-    "viewOriginal": "View original",
+    "viewOriginal": "Original",
     "noContent": "No content available",
     "closeImagePreview": "Close image preview",
     "imagePreviewAlt": "Article media preview",
@@ -138,7 +164,15 @@
     "favorite": "Favorite",
     "openOriginal": "Open Original",
     "enableTranslation": "Enable Translation",
-    "downloadAttachment": "Download"
+    "downloadAttachment": "Download",
+    "viewChinese": "Translated",
+    "viewBilingual": "Bilingual",
+    "qualityReasons": "Quality evidence",
+    "summaryHint": "Click \"Generate Summary\" to get an AI summary with key points and supporting passages.",
+    "previewInReader": "Preview in reader",
+    "retry": "Retry",
+    "markAsUnread": "Mark as unread",
+    "markAsRead": "Mark as read"
   },
   "addFeed": {
     "title": "Add new feed",
@@ -233,5 +267,28 @@
     "close": "Close",
     "refreshInfo": "Refresh Info",
     "refreshing": "Refreshing..."
+  },
+  "digest": {
+    "importanceHigh": "Important",
+    "importanceMedium": "Recommended",
+    "importanceLow": "Normal"
+  },
+  "filter": {
+    "openInNewTab": "Open in new tab",
+    "filterAllMatch": "Match all",
+    "filterAnyMatch": "Match any",
+    "filterGlobalScope": "Global (all feeds)",
+    "opEquals": "Equals",
+    "opContains": "Contains",
+    "opNotContains": "Does not contain",
+    "opMatches": "Matches regex",
+    "actionMarkRead": "Mark as read",
+    "actionStar": "Star",
+    "actionDelete": "Delete",
+    "actionAddTag": "Add tag",
+    "actionLabelMarkRead": "Read",
+    "actionLabelStar": "Starred",
+    "actionLabelDelete": "Deleted",
+    "actionLabelAddTag": "Tagged"
   }
 }

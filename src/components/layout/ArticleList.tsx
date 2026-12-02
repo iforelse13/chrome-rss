@@ -714,7 +714,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
           <button
             onClick={handleReadClick}
             className="p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded"
-            title={article.isRead ? '标为未读' : '标为已读'}
+            title={article.isRead ? t('articleReader.markAsUnread') : t('articleReader.markAsRead')}
           >
             {article.isRead ? (
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">

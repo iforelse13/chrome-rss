@@ -780,7 +780,7 @@ export const ArticleReader: React.FC = () => {
                         onClick={() => setTranslationView(mode)}
                         className={`rounded px-2 py-1 text-xs ${translationView === mode ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300' : 'text-gray-500'}`}
                       >
-                        {mode === 'original' ? '原文' : mode === 'translated' ? '中文' : '双语'}
+                        {mode === 'original' ? t('articleReader.viewOriginal') : mode === 'translated' ? t('articleReader.viewChinese') : t('articleReader.viewBilingual')}
                       </button>
                     ))}
                   </div>
@@ -975,7 +975,7 @@ export const ArticleReader: React.FC = () => {
                     <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">阅读提示：{attentionAnalysis.overview}</p>
                   )}
                   {attentionAnalysis && settings?.showArticleQuality && attentionAnalysis.quality.reasons.length > 0 && (
-                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">质量依据：{attentionAnalysis.quality.reasons.join('；')}</p>
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t('articleReader.qualityReasons')}：{attentionAnalysis.quality.reasons.join('；')}</p>
                   )}
                   {article.summary.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-3">
@@ -990,7 +990,7 @@ export const ArticleReader: React.FC = () => {
               ) : summaryError ? (
                 <p className="text-sm text-red-600 dark:text-red-400">{summaryError}</p>
               ) : (
-                <p className="text-sm text-gray-500">点击"生成摘要"按钮获取包含关键观点和正文依据的 AI 摘要。</p>
+                <p className="text-sm text-gray-500">{t('articleReader.summaryHint')}</p>
               )}
             </div>
           )}
@@ -1022,7 +1022,7 @@ export const ArticleReader: React.FC = () => {
                 <div key={src} className="rounded-md border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-900/60 dark:bg-orange-900/20 dark:text-orange-300">
                   图片加载失败：{alt || '无图片说明'}
                   <div className="mt-2 flex flex-wrap gap-3">
-                    <button onClick={() => window.open(src, '_blank')} className="underline">在新标签页打开</button>
+                    <button onClick={() => window.open(src, '_blank')} className="underline">{t('articleReader.openInNewTab')}</button>
                     <button onClick={() => {
                       const image = contentRef.current?.querySelector<HTMLImageElement>(`img[src="${CSS.escape(src)}"]`);
                       // 必须同时清掉两个 ref，否则重试会被「已重试过」的判断挡住
@@ -1040,11 +1040,11 @@ export const ArticleReader: React.FC = () => {
                         delete next[src];
                         return next;
                       });
-                    }} className="underline">重试</button>
+                    }} className="underline">{t('articleReader.retry')}</button>
                     <button onClick={() => {
                       // 直接嵌入原图地址：绕开扩展上下文的请求限制
                       setPreviewImage({ src, alt: alt || '' });
-                    }} className="underline">在阅读器内预览</button>
+                    }} className="underline">{t('articleReader.previewInReader')}</button>
                   </div>
                 </div>
               ))}
