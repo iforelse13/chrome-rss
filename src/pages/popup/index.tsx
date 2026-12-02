@@ -68,7 +68,8 @@ const Popup: React.FC = () => {
 
   const handleRefreshAll = () => {
     setRefreshing(true);
-    chrome.runtime.sendMessage({ type: 'UPDATE_ALL_FEEDS' }, async () => {
+    // 用户手动点刷新：忽略各 feed 的间隔，强制全部更新
+    chrome.runtime.sendMessage({ type: 'UPDATE_ALL_FEEDS', force: true }, async () => {
       setRefreshing(false);
       if (chrome.runtime.lastError) {
         console.error(chrome.runtime.lastError.message);

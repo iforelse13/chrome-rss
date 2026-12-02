@@ -237,6 +237,11 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
   return {
     ...defaultSettings,
     ...partial,
+    // 全局默认间隔：0/负数/NaN 视为「未设置」，回退到内置默认，
+    // 否则后台调度会把所有 feed 都当成永远到期或永远不到期
+    defaultUpdateInterval: isPositiveInterval(partial.defaultUpdateInterval)
+      ? partial.defaultUpdateInterval
+      : defaultSettings.defaultUpdateInterval,
     aiApiEndpoint: typeof partial.aiApiEndpoint === 'string'
       ? partial.aiApiEndpoint.trim()
       : defaultSettings.aiApiEndpoint,
@@ -248,6 +253,10 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
       : defaultSettings.aiPrimaryProviderName,
     aiFallbackProviders: normalizeAIProviderSettings(partial.aiFallbackProviders, primaryId),
   };
+}
+
+function isPositiveInterval(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 function mergeSettingsWithDefaults(partial: Partial<Settings>): Settings {

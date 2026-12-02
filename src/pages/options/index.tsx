@@ -344,15 +344,19 @@ const Options: React.FC = () => {
             </label>
             <Input
               type="number"
-              min="5"
+              min="1"
               value={settings.defaultUpdateInterval}
               onChange={(e) =>
                 setSettings({
                   ...settings,
-                  defaultUpdateInterval: parseInt(e.target.value),
+                  // 0/负数在调度里没有意义，输入时就夹到 1 分钟以上
+                  defaultUpdateInterval: Math.max(1, Number.parseInt(e.target.value, 10) || 1),
                 })
               }
             />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {t('settings.updateIntervalDesc')}
+            </p>
           </div>
             </>
           )}

@@ -1,6 +1,11 @@
 // Background service worker for Chrome extension
 import { db, getAllFeeds, getSettings, addDigest } from '../lib/storage/db';
 import { feedFetcher } from '../lib/fetcher/feed-fetcher';
+import {
+  SCHEDULER_HEARTBEAT_MINUTES,
+  normalizeUpdateInterval,
+  selectFeedsToUpdate,
+} from '../lib/fetcher/feed-scheduler';
 import { updateUnreadBadge } from '../lib/chrome/badge';
 import { getAIConfig, chatCompletion, createAICompletionSession, getConfiguredAIProviders, isArtifactFromConfiguredProvider } from '../lib/ai/client';
 import { buildSummarizePrompt, buildDigestPrompt, buildTitleTranslationPrompt, buildBodyTranslationPrompt, buildAttentionAnalysisPrompt, parseJSONResponse } from '../lib/ai/prompts';
@@ -35,9 +40,10 @@ async function setupUpdateAlarm() {
   // Clear existing alarm
   await chrome.alarms.clear('feedUpdate');
 
-  // Create new alarm - check every 15 minutes
+  // 全局调度心跳：每个 feed 是否要抓取由它自己的 updateInterval 决定，
+  // 这里只负责按固定节奏唤醒 Service Worker 检查一次（见 feed-scheduler.ts）
   await chrome.alarms.create('feedUpdate', {
-    periodInMinutes: 15,
+    periodInMinutes: SCHEDULER_HEARTBEAT_MINUTES,
   });
 
   // Set up daily digest alarm (every 24 hours)
@@ -68,23 +74,21 @@ async function updateAllFeeds(force = false) {
 
   try {
     const feeds = await getAllFeeds();
+    const settings = await getSettings();
+    const defaultInterval = normalizeUpdateInterval(settings?.defaultUpdateInterval);
+    const now = Date.now();
+
+    // 到期判断只依据数据库里的 lastFetchTime：Service Worker 会休眠重启，
+    // 内存状态靠不住。force（手动刷新）忽略间隔，全部更新。
+    const dueFeeds = selectFeedsToUpdate(feeds, now, defaultInterval, force);
+
+    console.log(`Feeds due: ${dueFeeds.length}/${feeds.length}`);
+
     let updatedCount = 0;
     let newArticlesCount = 0;
     let notModifiedCount = 0;
 
-    for (const feed of feeds) {
-      // Check if feed needs update based on its update interval
-      // force=true 时跳过时间间隔检查
-      if (!force) {
-        const timeSinceLastFetch = Date.now() - feed.lastFetchTime;
-        const updateIntervalMs = feed.updateInterval * 60 * 1000;
-
-        if (timeSinceLastFetch < updateIntervalMs) {
-          console.log(`Skipping feed (too recent): ${feed.title}`);
-          continue;
-        }
-      }
-
+    for (const feed of dueFeeds) {
       console.log(`Updating feed: ${feed.title}`);
       const result = await feedFetcher.updateFeedArticles(feed);
 
@@ -104,6 +108,15 @@ async function updateAllFeeds(force = false) {
 
     console.log(`Feed update complete. Updated ${updatedCount} feeds (${notModifiedCount} not modified), ${newArticlesCount} new articles`);
 
+    // 自动摘要跟着心跳跑、不跟着「本轮有没有抓到东西」跑：它的候选窗口按文章
+    // 发布时间计算，若只在有 feed 到期时才扫描，间隔较长的源会整块漏掉窗口内的文章
+    await autoSummarizeNewArticles();
+
+    // 本轮没有任何 feed 到期：徽章、页面、通知都不会变，直接把这次心跳空转掉
+    if (dueFeeds.length === 0) {
+      return;
+    }
+
     await updateUnreadBadge();
 
     // Notify UI pages to reload feeds
@@ -113,9 +126,6 @@ async function updateAllFeeds(force = false) {
         chrome.tabs.sendMessage(tab.id, { type: 'FEEDS_UPDATED' }).catch(() => {/* tab may not have listener */});
       }
     }
-
-    // Auto-summarize new articles if AI is enabled
-    await autoSummarizeNewArticles();
 
     // Show notification if there are new articles
     if (newArticlesCount > 0) {

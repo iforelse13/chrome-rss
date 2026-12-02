@@ -16,6 +16,7 @@
     "themeDark": "Dark",
     "themeAuto": "Follow System",
     "updateInterval": "Default update interval (minutes)",
+    "updateIntervalDesc": "New feeds use this interval by default; each feed can override it in \"Edit feed\".",
     "enableNotifications": "Enable Notifications",
     "autoFetchFullContent": "Auto-fetch full content by default",
     "autoFetchFullContentDesc": "Automatically fetch full text from the original page when opening an article. Most feeds already include complete content, and fetching may drop images and details, so keeping this off is recommended.",
@@ -204,7 +205,11 @@
     "save": "Save",
     "saveFailed": "Failed to save, please try again later",
     "fullContentFetchLabel": "Auto-fetch full article content",
-    "fullContentFetchDesc": "When opened, automatically fetch the full content from the original webpage (useful for feeds that only provide a summary)."
+    "fullContentFetchDesc": "When opened, automatically fetch the full content from the original webpage (useful for feeds that only provide a summary).",
+    "updateIntervalLabel": "Update interval (minutes)",
+    "updateIntervalPlaceholder": "Leave empty to use the global default ({{minutes}} min)",
+    "updateIntervalDesc": "Leave empty to follow the global default interval in settings (currently {{minutes}} min). A shorter interval means more requests.",
+    "updateIntervalInvalid": "Update interval must be a number of minutes greater than 0"
   },
   "addFolder": {
     "title": "New folder",
