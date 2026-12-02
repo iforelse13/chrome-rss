@@ -412,59 +412,19 @@ export const ArticleReader: React.FC = () => {
       const src = target.currentSrc || target.src;
       if (!src) return;
 
-      // data: URI 是内嵌内容，不需要也不可能有 Referer。
-      // 原逻辑会把它交给 enableImageReferer，而 background 里 isHttpUrl 对
-      // data: 返回 false 并抛错，最终必然被标记为失败 —— 这正是内嵌图片
-      // 「闪一下就消失」的原因。直接跳过补 Referer 的流程。
-      const isInlineImage = src.startsWith('data:');
-
-      if (!isInlineImage && article.link && !imageRefererRetriesRef.current.has(src)) {
+      if (article.link && !imageRefererRetriesRef.current.has(src)) {
         imageRefererRetriesRef.current.add(src);
         try {
           await enableImageReferer(src, article.link);
-          // 用独立的探针 img 验证，不破坏正文里这个元素的状态。
-          // 之前直接 removeAttribute('src') 再恢复，会让元素短暂进入
-          // 无 src 状态；若此时 React 重渲染换掉节点，新节点会因
-          // 「已重试过」而直接判失败，出现图明明 200 却显示失败的情况。
-          const probe = new Image();
-          probe.decoding = 'async';
-          if (target.srcset) probe.srcset = target.srcset;
-          probe.src = src;
-          probe.onload = () => {
-            target.classList.remove('article-image-failed');
-            failedImageSrcsRef.current.delete(src);
-            setFailedImages(previous => {
-              if (!(src in previous)) return previous;
-              const next = { ...previous };
-              delete next[src];
-              return next;
-            });
-          };
-          probe.onerror = () => {
-            // 补 Referer 之后仍然加载不出来，才判定为真的失败
-            setFailedImages(previous => ({ ...previous, [src]: target.alt || '' }));
-            failedImageSrcsRef.current.add(src);
-            target.classList.add('article-image-failed');
-          };
+          target.removeAttribute('srcset');
+          target.removeAttribute('src');
+          requestAnimationFrame(() => {
+            target.src = src;
+          });
           return;
         } catch (error) {
           console.error('Failed to enable image referer fallback:', error);
         }
-      }
-
-      // 内嵌的 data: 图片是一次性解码的，重设 src 往往能让它重新走一遍解码。
-      // 这类图不存在网络问题，失败多半是解码时序或内存瞬时不足，
-      // 因此重试一次再判定，避免大体积 base64 图片被误标为失效。
-      if (isInlineImage && !imageRefererRetriesRef.current.has(src)) {
-        imageRefererRetriesRef.current.add(src);
-        const originalSrc = target.getAttribute('src') ?? '';
-        const originalSrcset = target.getAttribute('srcset');
-        target.removeAttribute('src');
-        requestAnimationFrame(() => {
-          if (originalSrcset) target.setAttribute('srcset', originalSrcset);
-          target.setAttribute('src', originalSrc);
-        });
-        return;
       }
 
       setFailedImages(previous => ({ ...previous, [src]: target.alt || '' }));
@@ -483,12 +443,7 @@ export const ArticleReader: React.FC = () => {
     };
     images.forEach(image => {
       image.classList.add('article-image');
-      // 内嵌的 data: 图片本身就是同步解码的，加 lazy 只会让它延迟解码、
-      // 在重渲染时更容易被误判成加载失败，因此跳过。
-      const inlineSource = (image.getAttribute('src') ?? '').startsWith('data:');
-      if (!inlineSource) {
-        image.setAttribute('loading', 'lazy');
-      }
+      image.setAttribute('loading', 'lazy');
       image.setAttribute('role', 'button');
       image.setAttribute('tabindex', '0');
       image.addEventListener('click', handleImageClick);
@@ -840,7 +795,7 @@ export const ArticleReader: React.FC = () => {
                 </>
               )}
 
-              {article.link && (
+              {settings?.showFetchFullContentButton && article.link && (
                 <Button
                   variant="ghost"
                   size="sm"

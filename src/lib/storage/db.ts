@@ -186,7 +186,9 @@ const defaultSettings = {
   aiAutoAnalyzeOnOpen: false,
   showAttentionHighlights: true,
   showArticleQuality: true,
-  autoFetchFullContent: true,
+  // 默认关闭：RSS 自带内容通常已经完整，抓取详情页反而可能丢内容
+  autoFetchFullContent: false,
+  showFetchFullContentButton: false,
   articleTitleLines: 1 as const,
   articleExcerptLines: 2 as const,
 };

@@ -18,7 +18,7 @@
     "updateInterval": "默认更新间隔（分钟）",
     "enableNotifications": "开启通知",
     "autoFetchFullContent": "默认获取文章全文",
-    "autoFetchFullContentDesc": "打开文章时自动从原始网页获取完整内容，可在单个订阅源设置中覆盖。",
+    "autoFetchFullContentDesc": "打开文章时自动从原始网页获取完整内容。多数订阅源的 RSS 已包含完整正文，开启后可能反而丢失图片与信息，建议保持关闭。",
     "maxArticlesPerFeed": "每个订阅保留的最大文章数",
     "articleRetentionDays": "文章保留时间（天）",
     "readingStyle": "阅读样式",
@@ -54,7 +54,9 @@
     "articleExcerptLinesDesc": "文章列表中每条摘要最多显示的行数。",
     "linesCount1": "1 行",
     "linesCount2": "2 行",
-    "linesCount3": "3 行"
+    "linesCount3": "3 行",
+    "showFetchFullContentButton": "显示「获取全文」按钮",
+    "showFetchFullContentButtonDesc": "在阅读器工具栏显示该按钮，需要时手动从原始网页抓取完整正文。抓取结果可能与 RSS 内容重复或缺失，默认关闭。"
   },
   "sidebar": {
     "feeds": "订阅源",
