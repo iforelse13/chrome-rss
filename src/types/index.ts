@@ -15,6 +15,10 @@ export interface Feed {
   lastFetchError?: string;
   unreadCount: number;
   fullContentFetch?: boolean;
+  /** 上次抓取返回的 ETag，用于发 If-None-Match 做条件请求，避免全量重复下载 */
+  etag?: string;
+  /** 上次抓取返回的 Last-Modified（原样保存 HTTP 时间串），用于发 If-Modified-Since */
+  lastModified?: string;
   createdAt: number;
   updatedAt: number;
 }

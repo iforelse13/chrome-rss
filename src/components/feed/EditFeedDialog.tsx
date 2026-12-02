@@ -59,7 +59,15 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
     setLoading(true);
     setError('');
     try {
-      await updateFeed(feed.id, { title: trimmedName, url: trimmedUrl, fullContentFetch });
+      // 换了 URL 就等于换了一个源，旧的 etag/Last-Modified 属于上一个地址，
+      // 继续带着发 If-None-Match 可能收到不匹配的 304，所以一并清掉
+      const urlChanged = trimmedUrl !== feed.url;
+      await updateFeed(feed.id, {
+        title: trimmedName,
+        url: trimmedUrl,
+        fullContentFetch,
+        ...(urlChanged ? { etag: undefined, lastModified: undefined } : {}),
+      });
       onOpenChange(false);
       onSaved();
     } catch (err) {

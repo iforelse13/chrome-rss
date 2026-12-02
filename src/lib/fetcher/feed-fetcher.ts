@@ -5,9 +5,39 @@ import { applyFilters } from '../filter/engine';
 
 export interface FetchResult {
   success: boolean;
-  feed?: RSSFeed;
+  feed?: RSSFeed | null;
   newArticlesCount?: number;
+  /** 服务端返回 304，内容与上次一致，本次没有解析也没有下载正文 */
+  notModified?: boolean;
+  /** 本次响应带回来的验证字段，调用方可直接写回 Feed */
+  etag?: string;
+  lastModified?: string;
   error?: string;
+}
+
+/** 条件请求参数：两个字段都是上次响应头里原样存下来的值 */
+export interface ConditionalFetchOptions {
+  etag?: string;
+  lastModified?: string;
+}
+
+/**
+ * fetchFeed 的返回结果。
+ *
+ * 不能只返回 RSSFeed：304 时根本没有正文可解析，而且 200 时调用方需要 response.headers
+ * 里的 etag / last-modified 才能在下一次请求里发条件头。用 notModified 区分两者，
+ * 让调用方不必再靠 catch 或 undefined 猜测。
+ */
+export type FeedFetchResult =
+  | { notModified: true; feed: null; etag?: string; lastModified?: string }
+  | { notModified: false; feed: RSSFeed; etag?: string; lastModified?: string };
+
+/** 响应头里可能返回空串，统一收敛成 undefined，避免把 '' 写成「有 etag」 */
+function headerValue(headers: Headers, name: string): string | undefined {
+  const value = headers.get(name);
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  return trimmed || undefined;
 }
 
 export function getArticleGuidFromItem(item: RSSItem): string {
@@ -97,13 +127,35 @@ export function getAttachmentBackfill(
   return Object.keys(updates).length > 0 ? updates : null;
 }
 
-export class FeedFetcher {  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
+export class FeedFetcher {
+  async fetchFeed(
+    feedUrl: string,
+    options: ConditionalFetchOptions = {}
+  ): Promise<FeedFetchResult> {
     try {
-      const response = await fetch(feedUrl, {
-        headers: {
-          'Accept': 'application/rss+xml, application/xml, text/xml, application/atom+xml',
-        },
-      });
+      const headers: Record<string, string> = {
+        'Accept': 'application/rss+xml, application/xml, text/xml, application/atom+xml',
+      };
+
+      // 有缓存标识才发条件头：服务端据此可能直接回 304，省掉整个正文
+      if (options.etag) {
+        headers['If-None-Match'] = options.etag;
+      }
+      if (options.lastModified) {
+        headers['If-Modified-Since'] = options.lastModified;
+      }
+
+      const response = await fetch(feedUrl, { headers });
+
+      // 304 是条件请求命中缓存，属于「成功但没变化」，不能当成错误抛出去
+      if (response.status === 304) {
+        return {
+          notModified: true,
+          feed: null,
+          etag: headerValue(response.headers, 'etag') ?? options.etag,
+          lastModified: headerValue(response.headers, 'last-modified') ?? options.lastModified,
+        };
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -123,7 +175,12 @@ export class FeedFetcher {  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
         xmlText = new TextDecoder('utf-8').decode(buffer);
       }
 
-      return await rssParser.parse(xmlText);
+      return {
+        notModified: false,
+        feed: await rssParser.parse(xmlText),
+        etag: headerValue(response.headers, 'etag'),
+        lastModified: headerValue(response.headers, 'last-modified'),
+      };
     } catch (error) {
       if (error instanceof Error) {
         throw new Error(`Failed to fetch feed: ${error.message}`);
@@ -134,7 +191,33 @@ export class FeedFetcher {  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
 
   async updateFeedArticles(feed: Feed): Promise<FetchResult> {
     try {
-      const rssFeed = await this.fetchFeed(feed.url);
+      const { notModified, feed: rssFeed, etag, lastModified } = await this.fetchFeed(feed.url, {
+        etag: feed.etag,
+        lastModified: feed.lastModified,
+      });
+
+      // 304：内容没变化，只刷新抓取状态即可，不新增文章也不覆盖已有的 etag
+      if (notModified || !rssFeed) {
+        await updateFeed(feed.id, {
+          lastFetchTime: Date.now(),
+          lastFetchStatus: 'success',
+          lastFetchError: undefined,
+        });
+
+        return {
+          success: true,
+          notModified: true,
+          newArticlesCount: 0,
+          etag: etag ?? feed.etag,
+          lastModified: lastModified ?? feed.lastModified,
+        };
+      }
+
+      // 响应里可能不带验证字段（部分源不给），此时保留旧值，不要写 undefined 抹掉
+      const validators = {
+        etag: etag ?? feed.etag,
+        lastModified: lastModified ?? feed.lastModified,
+      };
 
       // Get existing article GUIDs for this feed
       const existingArticles = await db.articles
@@ -195,20 +278,25 @@ export class FeedFetcher {  async fetchFeed(feedUrl: string): Promise<RSSFeed> {
           lastFetchStatus: 'success',
           lastFetchError: undefined,
           unreadCount: feed.unreadCount + filteredArticles.length,
+          ...validators,
         });
       } else {
         // No new articles, just update fetch time
+        // 这条路径同样要写回 etag：首次抓取往往没有新文章，不写就永远拿不到 304
         await updateFeed(feed.id, {
           lastFetchTime: Date.now(),
           lastFetchStatus: 'success',
           lastFetchError: undefined,
+          ...validators,
         });
       }
 
       return {
         success: true,
+        notModified: false,
         feed: rssFeed,
         newArticlesCount: newItems.length,
+        ...validators,
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';

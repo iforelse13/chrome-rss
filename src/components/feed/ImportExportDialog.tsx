@@ -73,7 +73,13 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           return;
         }
 
-        const rssFeed = await feedFetcher.fetchFeed(url);
+        const fetched = await feedFetcher.fetchFeed(url);
+        // OPML 导入从来不带条件头，304 只可能来自异常的中间层，按失败处理
+        if (fetched.notModified || !fetched.feed) {
+          failed++;
+          return;
+        }
+        const rssFeed = fetched.feed;
         const favicon = await feedFetcher.getFeedFavicon(url);
 
         const feedId = await addFeed({
@@ -88,6 +94,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           lastFetchStatus: 'success',
           unreadCount: rssFeed.items.length,
           sortOrder: Date.now(),
+          etag: fetched.etag,
+          lastModified: fetched.lastModified,
         });
 
         if (rssFeed.items.length > 0) {
