@@ -45,6 +45,10 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     }
   };
 
+  // 必须提取成具名函数：原来注册和移除写的是两个不同的匿名箭头函数，
+  // removeEventListener 匹配不到同一个引用，滚动监听永远残留（每次开关泄漏一个）。
+  const handleScroll = () => setIsOpen(false);
+
   const handleItemClick = (item: ContextMenuItem) => {
     if (!item.disabled) {
       item.onClick();
@@ -55,7 +59,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   useEffect(() => {
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('scroll', () => setIsOpen(false));
+      document.addEventListener('scroll', handleScroll);
 
       // 调整菜单位置避免超出视窗
       if (menuRef.current) {
@@ -82,7 +86,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('scroll', () => setIsOpen(false));
+      document.removeEventListener('scroll', handleScroll);
     };
   }, [isOpen, position]);
 
