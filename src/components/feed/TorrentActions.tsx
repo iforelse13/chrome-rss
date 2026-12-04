@@ -4,35 +4,16 @@ import { Check, Copy, Download, ChevronDown } from 'lucide-react';
 import type { Article, FeedEnclosure } from '@/types';
 import { Button } from '@/components/ui/Button';
 import {
+  collectTorrents,
   copyText,
   downloadTorrent,
   formatFileSize,
-  pickTorrentUrl,
   sanitizeTorrentFilename,
 } from '@/lib/chrome/torrent';
 import { cn } from '@/lib/utils';
 
 interface TorrentActionsProps {
   article: Article;
-}
-
-const TORRENT_MIME = 'application/x-bittorrent';
-const TORRENT_EXT_PATTERN = /\.torrent(?:[?#].*)?$/i;
-
-/** 挑出所有可下载的种子附件 */
-function collectTorrents(article: Article): FeedEnclosure[] {
-  const enclosures = article.enclosures ?? [];
-  const torrents = enclosures.filter(
-    enclosure =>
-      enclosure.type?.toLowerCase() === TORRENT_MIME ||
-      TORRENT_EXT_PATTERN.test(enclosure.url)
-  );
-
-  if (torrents.length > 0) return torrents;
-
-  // nyaa 那种把 .torrent 放在 <link> 里的情况，由 pickTorrentUrl 兜底
-  const fallback = pickTorrentUrl(article);
-  return fallback ? [{ url: fallback, type: TORRENT_MIME }] : [];
 }
 
 /**

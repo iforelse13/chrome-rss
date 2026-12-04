@@ -703,7 +703,7 @@ export const ArticleReader: React.FC = () => {
     <div className="h-full flex flex-col">
       <header className="border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
         <div
-          className={`mx-auto w-full px-6 py-6 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'wide']}`}
+          className={`mx-auto w-full px-6 py-6 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'xwide']}`}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
@@ -912,7 +912,7 @@ export const ArticleReader: React.FC = () => {
 
       <ScrollArea className="flex-1">
         <div
-          className={`mx-auto w-full px-6 py-10 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'wide']}`}
+          className={`mx-auto w-full px-6 py-10 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'xwide']}`}
         >
 
           {translationInfo && (

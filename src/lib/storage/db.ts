@@ -161,7 +161,7 @@ const defaultSettings = {
   removeScrollReadInUnreadMode: false,
   fontSize: 'small' as const,
   fontFamily: 'system-ui',
-  contentWidth: 'wide' as const,
+  contentWidth: 'xwide' as const,
   compactView: false,
   showFeedIcons: true,
   enableKeyboardShortcuts: true,

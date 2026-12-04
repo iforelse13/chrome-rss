@@ -1,4 +1,5 @@
 import type { Article, FeedEnclosure } from '@/types';
+import { showDownloadToast } from './download-toast';
 
 const TORRENT_MIME = 'application/x-bittorrent';
 const TORRENT_EXT_PATTERN = /\.torrent(?:[?#].*)?$/i;
@@ -28,6 +29,26 @@ export function pickTorrentUrl(source: TorrentSource): string | undefined {
     enclosure => enclosure.url && TORRENT_EXT_PATTERN.test(enclosure.url)
   );
   return byExtension?.url;
+}
+
+/**
+ * 挑出文章里所有可下载的种子附件。
+ *
+ * 优先用 type 或 .torrent 后缀筛 enclosures；一个都没有时退回 pickTorrentUrl
+ * 的推断结果（nyaa 那种把 .torrent 放在 <link> 里的情况）。
+ */
+export function collectTorrents(article: Article): FeedEnclosure[] {
+  const enclosures = article.enclosures ?? [];
+  const torrents = enclosures.filter(
+    enclosure =>
+      enclosure.type?.toLowerCase() === TORRENT_MIME ||
+      TORRENT_EXT_PATTERN.test(enclosure.url)
+  );
+
+  if (torrents.length > 0) return torrents;
+
+  const fallback = pickTorrentUrl(article);
+  return fallback ? [{ url: fallback, type: TORRENT_MIME }] : [];
 }
 
 /** 把标题变成可安全保存的文件名（不含扩展名） */
@@ -73,14 +94,19 @@ export function formatFileSize(bytes: number | undefined): string | undefined {
  * 浏览器会自动下载并采用服务端给的 .torrent 文件名。
  */
 export function downloadTorrent(url: string, title: string): void {
+  const filename = `${sanitizeTorrentFilename(title)}.torrent`;
   const link = document.createElement('a');
   link.href = url;
   // download 属性在跨域时会失效，但服务端的 attachment 头仍然生效
-  link.download = `${sanitizeTorrentFilename(title)}.torrent`;
+  link.download = filename;
   link.rel = 'noopener noreferrer';
   document.body.appendChild(link);
   link.click();
   link.remove();
+
+  // 下载由浏览器接管，页面拿不到完成事件，这里立即给出「已开始」的反馈，
+  // 避免用户反复点击确认到底有没有触发
+  showDownloadToast(`已开始下载：${filename}`);
 }
 
 /** 复制文本到剪贴板；返回是否成功 */
