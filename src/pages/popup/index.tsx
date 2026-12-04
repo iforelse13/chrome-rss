@@ -13,7 +13,7 @@ const Popup: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [recentUnread, setRecentUnread] = useState<Article[]>([]);
   const [feedTitles, setFeedTitles] = useState<Record<string, string>>({});
-  const [unreadMode, setUnreadMode] = useState<'mine' | 'recent'>('mine');
+  const [unreadMode, setUnreadMode] = useState<'all' | 'time' | 'count'>('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [translatedTitles, setTranslatedTitles] = useState<Record<string, string>>({});
@@ -31,7 +31,7 @@ const Popup: React.FC = () => {
 
     // 并行加载数据，减少等待时间
     const settings = await getSettings();
-    const mode = settings.popupUnreadMode ?? 'mine';
+    const mode = settings.popupUnreadMode ?? 'all';
     setUnreadMode(mode);
 
     const [feeds, articles] = await Promise.all([
@@ -252,7 +252,11 @@ const Popup: React.FC = () => {
 
       <div className="flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-950">
         <div className="border-b border-gray-200 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          {unreadMode === 'recent' ? '最近未读' : '我的未读'}
+          {unreadMode === 'all'
+            ? '我的未读'
+            : unreadMode === 'time'
+              ? '最近未读'
+              : '近期更新'}
         </div>
         <div className="flex-1 overflow-y-auto p-2 min-h-0">
           {loading ? (

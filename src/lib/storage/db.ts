@@ -1,4 +1,15 @@
 import Dexie, { Table } from 'dexie';
+import {
+  POPUP_RECENT_TIME_WINDOW_DAYS,
+  filterPopupUnreadCandidates,
+  type PopupUnreadMode,
+} from './popup-unread';
+
+export {
+  POPUP_RECENT_SCAN_ARTICLES,
+  POPUP_RECENT_TIME_WINDOW_DAYS,
+  type PopupUnreadMode,
+} from './popup-unread';
 import type {
   Feed,
   Article,
@@ -192,7 +203,7 @@ const defaultSettings = {
   showFetchFullContentButton: false,
   articleTitleLines: 3 as const,
   articleExcerptLines: 1 as const,
-  popupUnreadMode: 'mine' as const,
+  popupUnreadMode: 'all' as const,
 };
 
 function normalizeProviderId(value: unknown, fallback: string, usedIds: Set<string>): string {
@@ -241,7 +252,9 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
     ...partial,
     // 弹窗未读模式只接受两个合法值，脏数据回退到默认（我的未读）
     popupUnreadMode:
-      partial.popupUnreadMode === 'recent' || partial.popupUnreadMode === 'mine'
+      partial.popupUnreadMode === 'all' ||
+      partial.popupUnreadMode === 'time' ||
+      partial.popupUnreadMode === 'count'
         ? partial.popupUnreadMode
         : defaultSettings.popupUnreadMode,
     // 全局默认间隔：0/负数/NaN 视为「未设置」，回退到内置默认，
@@ -542,47 +555,30 @@ export async function searchArticles(query: string): Promise<Article[]> {
 }
 
 /**
- * 「最近未读」模式扫描的文章篇数。
- *
- * 注意这是「按篇数」而非「按时间」：取最近发布的这么多篇文章，再从中筛未读。
- * 之所以用篇数，是因为订阅源的更新频率差异很大，按时间窗口会让高频源
- * 挤掉低频源的内容。
- *
- * 导出给界面层用于拼装说明文案，避免文案里再写一个容易过期的数字。
- */
-export const POPUP_RECENT_SCAN_ARTICLES = 50;
-
-/**
  * 取弹窗要展示的未读文章。
  *
- * 两种模式：
- * - 'mine'（默认）：全部未读里按发布时间倒序取前 N 条。未读是小比例数据，
- *   直接全表筛选再取，结果准确。
- * - 'recent'：只看最近发布的一批文章里的未读。语义是「最近更新了什么」，
- *   因此先截取最近 limit*5 篇再过滤 —— 若这批恰好都已读，返回空属预期行为。
+ * 三种范围模式见 popup-unread.ts 的类型说明。取数策略：
+ * - all / count：未读是小比例数据，直接全表筛选再截取，结果准确
+ * - time：可以借助 pubDate 索引只查窗口内的，避免全表扫描
  *
- * 注意 'recent' 不能用于「还有多少未读」的判断：它的设计假设是
- * 「最近的文章里应该有未读」，一旦用户把近期文章读完就会显示空列表，
- * 与顶部的未读总数产生矛盾。这也是把默认值设为 'mine' 的原因。
+ * 说明：count 模式若「最近 N 篇恰好都已读」会返回空列表，与顶部未读总数
+ * 不一致，这是模式自身的定义行为；需要一条不漏时用 all。
  */
 export async function getPopupUnreadArticles(
   limit: number,
-  mode: 'mine' | 'recent' = 'mine'
+  mode: PopupUnreadMode = 'all'
 ): Promise<Article[]> {
-  if (mode === 'recent') {
-    const recent = await db.articles
-      .orderBy('pubDate')
-      .reverse()
-      .limit(POPUP_RECENT_SCAN_ARTICLES)
+  if (mode === 'time') {
+    const cutoff = Date.now() - POPUP_RECENT_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    const windowed = await db.articles
+      .where('pubDate')
+      .aboveOrEqual(cutoff)
       .toArray();
-    return recent.filter(article => article.isRead === false).slice(0, limit);
+    return filterPopupUnreadCandidates(windowed, 'time', Date.now()).slice(0, limit);
   }
 
-  const unread = await db.articles
-    .filter(article => article.isRead === false)
-    .toArray();
-  unread.sort((a, b) => b.pubDate - a.pubDate);
-  return unread.slice(0, limit);
+  const candidates = await db.articles.toArray();
+  return filterPopupUnreadCandidates(candidates, mode, Date.now()).slice(0, limit);
 }
 
 export async function deleteOldArticles(retentionDays: number): Promise<number> {

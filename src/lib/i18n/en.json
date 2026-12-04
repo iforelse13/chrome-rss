@@ -85,9 +85,10 @@
     "taskTranslation": "Translation",
     "qualityLabel": "Quality",
     "popupUnreadMode": "Popup unread list",
-    "popupUnreadModeDesc": "\"My unread\" lists every unread article; \"Recent unread\" only looks at the {{count}} most recently published articles (by count, not by time).",
-    "popupUnreadModeMine": "My unread",
-    "popupUnreadModeRecent": "Recent unread"
+    "popupUnreadModeDesc": "Which unread articles the extension popup shows. \"All\" lists every unread item; \"By time\" only the last {{days}} days; \"By count\" only the {{count}} most recent articles regardless of age. The latter two show an empty list if everything in range is already read.",
+    "popupUnreadModeAll": "All unread",
+    "popupUnreadModeTime": "By time (last {{days}} days)",
+    "popupUnreadModeCount": "By count (last {{count}} articles)"
   },
   "sidebar": {
     "feeds": "Feeds",

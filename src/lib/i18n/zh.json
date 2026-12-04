@@ -85,9 +85,10 @@
     "taskTranslation": "翻译",
     "qualityLabel": "质量",
     "popupUnreadMode": "弹窗未读列表",
-    "popupUnreadModeDesc": "「我的未读」列出全部未读文章；「最近未读」只在最近发布的 {{count}} 篇里找未读（按篇数，不限时间）。",
-    "popupUnreadModeMine": "我的未读",
-    "popupUnreadModeRecent": "最近未读"
+    "popupUnreadModeDesc": "控制扩展弹窗展示哪些未读文章。选「全部」列出一条不漏；「按时间」只看最近 {{days}} 天内发布的；「按篇数」只看最近发布的 {{count}} 篇（不受时间限制）。后两种若范围内恰好都已读会显示空列表。",
+    "popupUnreadModeAll": "全部未读",
+    "popupUnreadModeTime": "按时间（最近 {{days}} 天）",
+    "popupUnreadModeCount": "按篇数（最近 {{count}} 篇）"
   },
   "sidebar": {
     "feeds": "订阅源",

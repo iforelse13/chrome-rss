@@ -313,11 +313,12 @@ export interface Settings {
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
   /**
-   * 弹窗里「未读」列表的取数方式：
-   * - 'mine'   我的未读 —— 全部未读，按发布时间倒序
-   * - 'recent' 最近未读 —— 仅最近发布的一批
+   * 弹窗里「未读」列表的取数范围：
+   * - 'all'   全部未读
+   * - 'time'  最近若干天内发布的未读
+   * - 'count' 最近若干篇文章里的未读
    */
-  popupUnreadMode: 'mine' | 'recent';
+  popupUnreadMode: 'all' | 'time' | 'count';
 }
 
 // RSS Feed types

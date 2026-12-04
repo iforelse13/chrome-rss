@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
-import { getSettings, updateSettings, POPUP_RECENT_SCAN_ARTICLES } from '@/lib/storage/db';
+import { getSettings, updateSettings, POPUP_RECENT_SCAN_ARTICLES, POPUP_RECENT_TIME_WINDOW_DAYS } from '@/lib/storage/db';
 import type { AIProviderSettings, Settings } from '@/types';
 import type { AIBenchmarkCaseResponse, AIBenchmarkCaseResult, AIBenchmarkTask } from '@/types/messages';
 import { median, SUMMARY_BENCHMARK_SAMPLES, TRANSLATION_BENCHMARK_SAMPLES } from '@/lib/ai/benchmark';
@@ -494,20 +494,28 @@ const Options: React.FC = () => {
                   {t('settings.popupUnreadMode')}
                 </label>
                 <select
-                  value={settings.popupUnreadMode ?? 'mine'}
+                  value={settings.popupUnreadMode ?? 'all'}
                   onChange={(e) =>
                     setSettings({
                       ...settings,
-                      popupUnreadMode: e.target.value as 'mine' | 'recent',
+                      popupUnreadMode: e.target.value as 'all' | 'time' | 'count',
                     })
                   }
                   className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
                 >
-                  <option value="mine">{t('settings.popupUnreadModeMine')}</option>
-                  <option value="recent">{t('settings.popupUnreadModeRecent')}</option>
+                  <option value="all">{t('settings.popupUnreadModeAll')}</option>
+                  <option value="time">
+                    {t('settings.popupUnreadModeTime', { days: POPUP_RECENT_TIME_WINDOW_DAYS })}
+                  </option>
+                  <option value="count">
+                    {t('settings.popupUnreadModeCount', { count: POPUP_RECENT_SCAN_ARTICLES })}
+                  </option>
                 </select>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {t('settings.popupUnreadModeDesc', { count: POPUP_RECENT_SCAN_ARTICLES })}
+                  {t('settings.popupUnreadModeDesc', {
+                    days: POPUP_RECENT_TIME_WINDOW_DAYS,
+                    count: POPUP_RECENT_SCAN_ARTICLES,
+                  })}
                 </p>
               </div>
 

@@ -40,18 +40,19 @@ describe('defaultUpdateInterval normalization', () => {
 });
 
 describe('弹窗未读模式', () => {
-  it('默认是「我的未读」', () => {
-    expect(normalizeSettings({}).popupUnreadMode).toBe('mine');
+  it('默认是「全部未读」', () => {
+    expect(normalizeSettings({}).popupUnreadMode).toBe('all');
   });
 
-  it('保留合法值', () => {
-    expect(normalizeSettings({ popupUnreadMode: 'recent' }).popupUnreadMode).toBe('recent');
-    expect(normalizeSettings({ popupUnreadMode: 'mine' }).popupUnreadMode).toBe('mine');
+  it('保留三种合法值', () => {
+    expect(normalizeSettings({ popupUnreadMode: 'all' }).popupUnreadMode).toBe('all');
+    expect(normalizeSettings({ popupUnreadMode: 'time' }).popupUnreadMode).toBe('time');
+    expect(normalizeSettings({ popupUnreadMode: 'count' }).popupUnreadMode).toBe('count');
   });
 
   it('非法值回退到默认', () => {
-    // 旧数据或被手改的库可能带着不认识的值
-    const dirty = { popupUnreadMode: 'whatever' } as unknown as Parameters<typeof normalizeSettings>[0];
-    expect(normalizeSettings(dirty).popupUnreadMode).toBe('mine');
+    // 旧数据（例如改版前的 'mine' / 'recent'）或被手改的库可能带着不认识的值
+    const dirty = { popupUnreadMode: 'mine' } as unknown as Parameters<typeof normalizeSettings>[0];
+    expect(normalizeSettings(dirty).popupUnreadMode).toBe('all');
   });
 });
