@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Rss, Settings, ExternalLink, RefreshCw, Download, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { db, getRecentUnreadArticles, recalcFeedUnreadCount, getSettings } from '@/lib/storage/db';
+import { db, getPopupUnreadArticles, recalcFeedUnreadCount, getSettings } from '@/lib/storage/db';
 import type { Article } from '@/types';
 import { formatRelativeTime } from '@/lib/utils';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
@@ -13,6 +13,7 @@ const Popup: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [recentUnread, setRecentUnread] = useState<Article[]>([]);
   const [feedTitles, setFeedTitles] = useState<Record<string, string>>({});
+  const [unreadMode, setUnreadMode] = useState<'mine' | 'recent'>('mine');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [translatedTitles, setTranslatedTitles] = useState<Record<string, string>>({});
@@ -29,9 +30,13 @@ const Popup: React.FC = () => {
     }
 
     // 并行加载数据，减少等待时间
+    const settings = await getSettings();
+    const mode = settings.popupUnreadMode ?? 'mine';
+    setUnreadMode(mode);
+
     const [feeds, articles] = await Promise.all([
       db.feeds.toArray(),
-      getRecentUnreadArticles(10),
+      getPopupUnreadArticles(10, mode),
     ]);
 
     const titleArtifacts = await db.articleArtifacts
@@ -247,7 +252,7 @@ const Popup: React.FC = () => {
 
       <div className="flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-950">
         <div className="border-b border-gray-200 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          我的未读
+          {unreadMode === 'recent' ? '最近未读' : '我的未读'}
         </div>
         <div className="flex-1 overflow-y-auto p-2 min-h-0">
           {loading ? (

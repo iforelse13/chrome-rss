@@ -83,7 +83,11 @@
     "benchmarkCancelled": "测试已取消，已完成结果仍保留。",
     "taskSummary": "摘要",
     "taskTranslation": "翻译",
-    "qualityLabel": "质量"
+    "qualityLabel": "质量",
+    "popupUnreadMode": "弹窗未读列表",
+    "popupUnreadModeDesc": "浏览器扩展弹窗里展示哪些未读文章。「我的未读」列出全部未读；「最近未读」只看最近发布的一批。",
+    "popupUnreadModeMine": "我的未读",
+    "popupUnreadModeRecent": "最近未读"
   },
   "sidebar": {
     "feeds": "订阅源",

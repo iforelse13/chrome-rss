@@ -38,3 +38,20 @@ describe('defaultUpdateInterval normalization', () => {
     expect(normalizeSettings({ defaultUpdateInterval: Number.NaN }).defaultUpdateInterval).toBe(15);
   });
 });
+
+describe('弹窗未读模式', () => {
+  it('默认是「我的未读」', () => {
+    expect(normalizeSettings({}).popupUnreadMode).toBe('mine');
+  });
+
+  it('保留合法值', () => {
+    expect(normalizeSettings({ popupUnreadMode: 'recent' }).popupUnreadMode).toBe('recent');
+    expect(normalizeSettings({ popupUnreadMode: 'mine' }).popupUnreadMode).toBe('mine');
+  });
+
+  it('非法值回退到默认', () => {
+    // 旧数据或被手改的库可能带着不认识的值
+    const dirty = { popupUnreadMode: 'whatever' } as unknown as Parameters<typeof normalizeSettings>[0];
+    expect(normalizeSettings(dirty).popupUnreadMode).toBe('mine');
+  });
+});

@@ -192,6 +192,7 @@ const defaultSettings = {
   showFetchFullContentButton: false,
   articleTitleLines: 3 as const,
   articleExcerptLines: 1 as const,
+  popupUnreadMode: 'mine' as const,
 };
 
 function normalizeProviderId(value: unknown, fallback: string, usedIds: Set<string>): string {
@@ -238,6 +239,11 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
   return {
     ...defaultSettings,
     ...partial,
+    // 弹窗未读模式只接受两个合法值，脏数据回退到默认（我的未读）
+    popupUnreadMode:
+      partial.popupUnreadMode === 'recent' || partial.popupUnreadMode === 'mine'
+        ? partial.popupUnreadMode
+        : defaultSettings.popupUnreadMode,
     // 全局默认间隔：0/负数/NaN 视为「未设置」，回退到内置默认，
     // 否则后台调度会把所有 feed 都当成永远到期或永远不到期
     defaultUpdateInterval: isPositiveInterval(partial.defaultUpdateInterval)
@@ -535,16 +541,35 @@ export async function searchArticles(query: string): Promise<Article[]> {
     .sortBy('pubDate');
 }
 
-export async function getRecentUnreadArticles(limit: number): Promise<Article[]> {
-  // 直接按「未读」筛选后再取最近的若干条。
-  //
-  // 原实现只扫描最近 limit*5 篇文章再过滤未读，一旦这批都已读过，就会
-  // 返回空列表 —— 表现为「未读数明明有 50，却提示没有新的未读内容」。
-  // 未读是小比例数据，先筛后取更准确，代价也可接受。
+/**
+ * 取弹窗要展示的未读文章。
+ *
+ * 两种模式：
+ * - 'mine'（默认）：全部未读里按发布时间倒序取前 N 条。未读是小比例数据，
+ *   直接全表筛选再取，结果准确。
+ * - 'recent'：只看最近发布的一批文章里的未读。语义是「最近更新了什么」，
+ *   因此先截取最近 limit*5 篇再过滤 —— 若这批恰好都已读，返回空属预期行为。
+ *
+ * 注意 'recent' 不能用于「还有多少未读」的判断：它的设计假设是
+ * 「最近的文章里应该有未读」，一旦用户把近期文章读完就会显示空列表，
+ * 与顶部的未读总数产生矛盾。这也是把默认值设为 'mine' 的原因。
+ */
+export async function getPopupUnreadArticles(
+  limit: number,
+  mode: 'mine' | 'recent' = 'mine'
+): Promise<Article[]> {
+  if (mode === 'recent') {
+    const recent = await db.articles
+      .orderBy('pubDate')
+      .reverse()
+      .limit(limit * 5)
+      .toArray();
+    return recent.filter(article => article.isRead === false).slice(0, limit);
+  }
+
   const unread = await db.articles
     .filter(article => article.isRead === false)
     .toArray();
-
   unread.sort((a, b) => b.pubDate - a.pubDate);
   return unread.slice(0, limit);
 }

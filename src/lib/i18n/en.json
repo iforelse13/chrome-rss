@@ -83,7 +83,11 @@
     "benchmarkCancelled": "Test cancelled; completed results are kept.",
     "taskSummary": "Summary",
     "taskTranslation": "Translation",
-    "qualityLabel": "Quality"
+    "qualityLabel": "Quality",
+    "popupUnreadMode": "Popup unread list",
+    "popupUnreadModeDesc": "Which unread articles the extension popup shows. \"My unread\" lists all unread items; \"Recent unread\" only looks at the most recently published batch.",
+    "popupUnreadModeMine": "My unread",
+    "popupUnreadModeRecent": "Recent unread"
   },
   "sidebar": {
     "feeds": "Feeds",

@@ -489,6 +489,28 @@ const Options: React.FC = () => {
               {t('settings.readingStyle')}
             </h2>
             <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  {t('settings.popupUnreadMode')}
+                </label>
+                <select
+                  value={settings.popupUnreadMode ?? 'mine'}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      popupUnreadMode: e.target.value as 'mine' | 'recent',
+                    })
+                  }
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                >
+                  <option value="mine">{t('settings.popupUnreadModeMine')}</option>
+                  <option value="recent">{t('settings.popupUnreadModeRecent')}</option>
+                </select>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('settings.popupUnreadModeDesc')}
+                </p>
+              </div>
+
               <div className="flex items-center justify-between">
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
