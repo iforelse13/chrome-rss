@@ -247,7 +247,7 @@ const Popup: React.FC = () => {
 
       <div className="flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-950">
         <div className="border-b border-gray-200 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          最近未读
+          我的未读
         </div>
         <div className="flex-1 overflow-y-auto p-2 min-h-0">
           {loading ? (

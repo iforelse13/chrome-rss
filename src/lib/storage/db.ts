@@ -536,17 +536,17 @@ export async function searchArticles(query: string): Promise<Article[]> {
 }
 
 export async function getRecentUnreadArticles(limit: number): Promise<Article[]> {
-  // 优化方案：先获取最近的文章（限制数量避免处理过多数据），再过滤未读
-  // 假设未读文章占比不高，获取 limit*5 的数据应该足够
-  const recentArticles = await db.articles
-    .orderBy('pubDate')
-    .reverse()
-    .limit(limit * 5)
+  // 直接按「未读」筛选后再取最近的若干条。
+  //
+  // 原实现只扫描最近 limit*5 篇文章再过滤未读，一旦这批都已读过，就会
+  // 返回空列表 —— 表现为「未读数明明有 50，却提示没有新的未读内容」。
+  // 未读是小比例数据，先筛后取更准确，代价也可接受。
+  const unread = await db.articles
+    .filter(article => article.isRead === false)
     .toArray();
 
-  return recentArticles
-    .filter(article => article.isRead === false)
-    .slice(0, limit);
+  unread.sort((a, b) => b.pubDate - a.pubDate);
+  return unread.slice(0, limit);
 }
 
 export async function deleteOldArticles(retentionDays: number): Promise<number> {
