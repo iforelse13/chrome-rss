@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import { Rss, Settings, ExternalLink, RefreshCw, Download, ChevronDown, Check } from 'lucide-react';
+import { Rss, Settings, ExternalLink, RefreshCw, Download, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { db, getRecentUnreadArticles, recalcFeedUnreadCount, getSettings } from '@/lib/storage/db';
 import type { Article } from '@/types';
@@ -20,8 +20,7 @@ const Popup: React.FC = () => {
   const [downloadState, setDownloadState] = useState<Record<string, 'done' | 'error'>>({});
   // 多附件时的下拉展开状态
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  // 工具栏下载按钮的下拉与反馈
-  const [toolbarMenuOpen, setToolbarMenuOpen] = useState(false);
+  // 工具栏下载按钮的反馈状态
   const [toolbarFeedback, setToolbarFeedback] = useState<'none' | 'done' | null>(null);
 
   const loadData = async (showSpinner = false) => {
@@ -138,9 +137,10 @@ const Popup: React.FC = () => {
     setOpenMenuId(prev => (prev === article.id ? null : article.id));
   };
 
-  /** 工具栏「下载附件」：下载当前列表里所有可下载的种子 */
-  const handleDownloadAll = (event: React.MouseEvent) => {
+  /** 工具栏「下载全部」：把当前列表里所有种子一次性下载，并全部标为已读 */
+  const handleDownloadAll = async (event: React.MouseEvent) => {
     event.stopPropagation();
+
     const withTorrents = recentUnread
       .map(article => ({ article, torrents: collectTorrents(article) }))
       .filter(entry => entry.torrents.length > 0);
@@ -151,14 +151,12 @@ const Popup: React.FC = () => {
       return;
     }
 
-    // 单条且有单个附件 → 直接下载；否则展开下拉让用户选
-    if (withTorrents.length === 1 && withTorrents[0].torrents.length === 1) {
-      const { article, torrents } = withTorrents[0];
-      void handleDownloadEnclosure(article, torrents[0].url, torrents[0].title);
-      return;
+    for (const { article, torrents } of withTorrents) {
+      // 一篇文章有多个附件时全部下载，避免遗漏不同版本
+      for (const enclosure of torrents) {
+        await handleDownloadEnclosure(article, enclosure.url, enclosure.title);
+      }
     }
-
-    setToolbarMenuOpen(open => !open);
   };
 
   const handleOpenArticle = async (article: Article) => {
@@ -204,7 +202,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-1 justify-center gap-2"
+          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
           onClick={handleOpenMain}
         >
           <ExternalLink className="h-4 w-4" />
@@ -214,7 +212,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-1 justify-center gap-2"
+          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
           onClick={handleRefreshAll}
           disabled={refreshing}
         >
@@ -225,7 +223,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-1 justify-center gap-2"
+          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
           onClick={handleOpenOptions}
         >
           <Settings className="h-4 w-4" />
@@ -236,42 +234,14 @@ const Popup: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            className={`w-full justify-center gap-1 ${
+            className={`w-full justify-center gap-1.5 whitespace-nowrap ${
               toolbarFeedback === 'done' ? 'text-green-600' : ''
             }`}
-            onClick={handleDownloadAll}
+            onClick={event => void handleDownloadAll(event)}
           >
             <Download className="h-4 w-4" />
-            下载附件
-            {recentUnread.some(a => collectTorrents(a).length > 1) && (
-              <ChevronDown className="h-3 w-3" />
-            )}
+            下载全部
           </Button>
-
-          {toolbarMenuOpen && (
-            <div className="absolute right-0 top-full z-20 mt-1 max-h-64 min-w-[240px] overflow-y-auto rounded-md border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
-              {recentUnread
-                .map(article => ({ article, torrents: collectTorrents(article) }))
-                .filter(entry => entry.torrents.length > 0)
-                .map(({ article, torrents }) =>
-                  torrents.map(enclosure => (
-                    <button
-                      key={`${article.id}-${enclosure.url}`}
-                      onClick={() => {
-                        setToolbarMenuOpen(false);
-                        void handleDownloadEnclosure(article, enclosure.url, enclosure.title);
-                      }}
-                      className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-gray-100 dark:hover:bg-gray-700"
-                    >
-                      <Download className="mt-0.5 h-3 w-3 flex-shrink-0 text-gray-400" />
-                      <span className="flex-1 break-all">
-                        {translatedTitles[article.id] || article.title || '未命名文章'}
-                      </span>
-                    </button>
-                  ))
-                )}
-            </div>
-          )}
         </div>
       </div>
 
