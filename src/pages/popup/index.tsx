@@ -202,7 +202,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
+          className="flex-1 justify-center gap-1.5 whitespace-nowrap px-2"
           onClick={handleOpenMain}
         >
           <ExternalLink className="h-4 w-4" />
@@ -212,7 +212,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
+          className="flex-1 justify-center gap-1.5 whitespace-nowrap px-2"
           onClick={handleRefreshAll}
           disabled={refreshing}
         >
@@ -223,7 +223,7 @@ const Popup: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          className="flex-shrink-0 justify-center gap-1.5 px-2.5"
+          className="flex-1 justify-center gap-1.5 whitespace-nowrap px-2"
           onClick={handleOpenOptions}
         >
           <Settings className="h-4 w-4" />
