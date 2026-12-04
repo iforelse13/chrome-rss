@@ -85,7 +85,7 @@
     "taskTranslation": "Translation",
     "qualityLabel": "Quality",
     "popupUnreadMode": "Popup unread list",
-    "popupUnreadModeDesc": "Which unread articles the extension popup shows. \"My unread\" lists all unread items; \"Recent unread\" only looks at the most recently published batch.",
+    "popupUnreadModeDesc": "\"My unread\" lists every unread article; \"Recent unread\" only looks at the {{count}} most recently published articles (by count, not by time).",
     "popupUnreadModeMine": "My unread",
     "popupUnreadModeRecent": "Recent unread"
   },

@@ -542,6 +542,17 @@ export async function searchArticles(query: string): Promise<Article[]> {
 }
 
 /**
+ * 「最近未读」模式扫描的文章篇数。
+ *
+ * 注意这是「按篇数」而非「按时间」：取最近发布的这么多篇文章，再从中筛未读。
+ * 之所以用篇数，是因为订阅源的更新频率差异很大，按时间窗口会让高频源
+ * 挤掉低频源的内容。
+ *
+ * 导出给界面层用于拼装说明文案，避免文案里再写一个容易过期的数字。
+ */
+export const POPUP_RECENT_SCAN_ARTICLES = 50;
+
+/**
  * 取弹窗要展示的未读文章。
  *
  * 两种模式：
@@ -562,7 +573,7 @@ export async function getPopupUnreadArticles(
     const recent = await db.articles
       .orderBy('pubDate')
       .reverse()
-      .limit(limit * 5)
+      .limit(POPUP_RECENT_SCAN_ARTICLES)
       .toArray();
     return recent.filter(article => article.isRead === false).slice(0, limit);
   }

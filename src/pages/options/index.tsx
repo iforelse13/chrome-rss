@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
-import { getSettings, updateSettings } from '@/lib/storage/db';
+import { getSettings, updateSettings, POPUP_RECENT_SCAN_ARTICLES } from '@/lib/storage/db';
 import type { AIProviderSettings, Settings } from '@/types';
 import type { AIBenchmarkCaseResponse, AIBenchmarkCaseResult, AIBenchmarkTask } from '@/types/messages';
 import { median, SUMMARY_BENCHMARK_SAMPLES, TRANSLATION_BENCHMARK_SAMPLES } from '@/lib/ai/benchmark';
@@ -507,7 +507,7 @@ const Options: React.FC = () => {
                   <option value="recent">{t('settings.popupUnreadModeRecent')}</option>
                 </select>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {t('settings.popupUnreadModeDesc')}
+                  {t('settings.popupUnreadModeDesc', { count: POPUP_RECENT_SCAN_ARTICLES })}
                 </p>
               </div>
 

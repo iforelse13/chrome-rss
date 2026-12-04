@@ -85,7 +85,7 @@
     "taskTranslation": "翻译",
     "qualityLabel": "质量",
     "popupUnreadMode": "弹窗未读列表",
-    "popupUnreadModeDesc": "浏览器扩展弹窗里展示哪些未读文章。「我的未读」列出全部未读；「最近未读」只看最近发布的一批。",
+    "popupUnreadModeDesc": "「我的未读」列出全部未读文章；「最近未读」只在最近发布的 {{count}} 篇里找未读（按篇数，不限时间）。",
     "popupUnreadModeMine": "我的未读",
     "popupUnreadModeRecent": "最近未读"
   },
