@@ -119,7 +119,7 @@ export const Sidebar: React.FC = () => {
   const [selectedFeedIds, setSelectedFeedIds] = useState<Set<string>>(() => new Set());
   const [showMoveFeeds, setShowMoveFeeds] = useState(false);
   const lastSelectionKeyRef = useRef<string | null>(null);
-  const multiSelectHandledRef = useRef(false);
+  const suppressClickRef = useRef(false);
   const droppedRef = useRef(false);
 
   const rootFeeds = useMemo(
@@ -303,7 +303,6 @@ export const Sidebar: React.FC = () => {
     const isToggle = event.ctrlKey || event.metaKey;
     const isRange = event.shiftKey;
 
-    event.preventDefault();
     setSelectedFeedIds(prev => {
       const next = new Set(prev);
       const anchor = lastSelectionKeyRef.current;
@@ -681,13 +680,16 @@ export const Sidebar: React.FC = () => {
           onDrop={e => e.preventDefault()}
           onMouseDown={event => {
             if (event.shiftKey || event.ctrlKey || event.metaKey) {
-              multiSelectHandledRef.current = true;
+              suppressClickRef.current = true;
+              window.setTimeout(() => {
+                suppressClickRef.current = false;
+              }, 1000);
               handleFeedClickWithSelection(event, feed.id);
             }
           }}
           onClick={event => {
-            if (multiSelectHandledRef.current) {
-              multiSelectHandledRef.current = false;
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
               return;
             }
             handleFeedClickWithSelection(event, feed.id);
@@ -861,13 +863,16 @@ export const Sidebar: React.FC = () => {
               type="button"
               onMouseDown={event => {
                 if (event.shiftKey || event.ctrlKey || event.metaKey) {
-                  multiSelectHandledRef.current = true;
+                  suppressClickRef.current = true;
+                  window.setTimeout(() => {
+                    suppressClickRef.current = false;
+                  }, 1000);
                   handleFolderClickWithSelection(event, folder.id, folderFeedIdsForNode);
                 }
               }}
               onClick={event => {
-                if (multiSelectHandledRef.current) {
-                  multiSelectHandledRef.current = false;
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
                   return;
                 }
                 handleFolderClickWithSelection(event, folder.id, folderFeedIdsForNode);
