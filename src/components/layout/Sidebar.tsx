@@ -14,6 +14,7 @@ import {
   toggleFeedPin,
 } from '@/lib/storage/db';
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
+import { buildFolderTree } from '@/lib/utils/folder-tree';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
@@ -78,6 +79,9 @@ export const Sidebar: React.FC = () => {
     () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
     [feeds]
   );
+
+  // 侧栏按 parentId 组织成树，支持多层嵌套
+  const folderTree = useMemo(() => buildFolderTree(orderedFolders), [orderedFolders]);
 
   const feedsByFolderId = useMemo(() => {
     const map = new Map<string, Feed[]>();
@@ -449,14 +453,26 @@ export const Sidebar: React.FC = () => {
     </ContextMenu>
   );
 
-  const renderFolder = (folder: FolderType) => {
+  /**
+   * 渲染一个文件夹及其内容。
+   *
+   * depth 用于左侧缩进；children 是它的子文件夹，展开时递归渲染。
+   * 嵌套层级不设上限，靠缩进体现从属关系。
+   */
+  const renderFolder = (folder: FolderType, depth = 0, children: FolderType[] = []) => {
     const folderFeeds = orderedFeedsByFolder.get(folder.id) ?? [];
     const isExpanded = folder.isExpanded ?? true;
     const isSelected = uiState.selectedFolderId === folder.id;
     const isDropTarget = dropTarget?.type === 'folder' && dropTarget.id === folder.id;
+    // 每层缩进 12px，子文件夹比父级更靠右
+    const indentStyle = depth > 0 ? { marginLeft: `${depth * 12}px` } : undefined;
 
     return (
-      <div key={folder.id} className="w-full max-w-full overflow-hidden space-y-0">
+      <div
+        key={folder.id}
+        style={indentStyle}
+        className="w-full max-w-full overflow-hidden space-y-0"
+      >
         <ContextMenu
           items={[
             {
@@ -516,6 +532,11 @@ export const Sidebar: React.FC = () => {
         </ContextMenu>
         {isExpanded && (
           <div className="w-full max-w-full overflow-hidden space-y-0">
+            {children.length > 0 && (
+              <div className="space-y-0">
+                {children.map(child => renderFolder(child, depth + 1))}
+              </div>
+            )}
             {folderFeeds.map(feed => renderFeedItem(feed, true))}
           </div>
         )}
@@ -639,7 +660,13 @@ export const Sidebar: React.FC = () => {
           </div>
 
           <div className="w-full max-w-full overflow-hidden space-y-1">
-            {orderedFolders.map(folder => renderFolder(folder))}
+            {folderTree.map(node =>
+              renderFolder(
+                node.folder,
+                0,
+                node.children.map(child => child.folder)
+              )
+            )}
 
             {rootDropZone}
             {rootFeeds.map(feed => renderFeedItem(feed))}
