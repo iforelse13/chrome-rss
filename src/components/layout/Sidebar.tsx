@@ -13,7 +13,7 @@ import {
   toggleFeedPin,
 } from '@/lib/storage/db';
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
-import { buildFolderTree } from '@/lib/utils/folder-tree';
+import { buildFolderTree, type FolderTreeNode } from '@/lib/utils/folder-tree';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
@@ -473,7 +473,8 @@ export const Sidebar: React.FC = () => {
    * depth 用于左侧缩进；children 是它的子文件夹，展开时递归渲染。
    * 嵌套层级不设上限，靠缩进体现从属关系。
    */
-  const renderFolder = (folder: FolderType, depth = 0, children: FolderType[] = []) => {
+  const renderFolder = (node: FolderTreeNode, depth = 0) => {
+    const { folder } = node;
     const folderFeeds = orderedFeedsByFolder.get(folder.id) ?? [];
     const isExpanded = folder.isExpanded ?? true;
     const isSelected = uiState.selectedFolderId === folder.id;
@@ -555,9 +556,9 @@ export const Sidebar: React.FC = () => {
         </ContextMenu>
         {isExpanded && (
           <div className="w-full max-w-full overflow-hidden space-y-0">
-            {children.length > 0 && (
+            {node.children.length > 0 && (
               <div className="space-y-0">
-                {children.map(child => renderFolder(child, depth + 1))}
+                {node.children.map(child => renderFolder(child, depth + 1))}
               </div>
             )}
             {folderFeeds.map(feed => renderFeedItem(feed, true))}
@@ -683,13 +684,7 @@ export const Sidebar: React.FC = () => {
           </div>
 
           <div className="w-full max-w-full overflow-hidden space-y-1">
-            {folderTree.map(node =>
-              renderFolder(
-                node.folder,
-                0,
-                node.children.map(child => child.folder)
-              )
-            )}
+            {folderTree.map(node => renderFolder(node))}
 
             {rootDropZone}
             {rootFeeds.map(feed => renderFeedItem(feed))}

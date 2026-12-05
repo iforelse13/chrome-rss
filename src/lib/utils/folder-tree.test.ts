@@ -113,3 +113,53 @@ describe('folderPath', () => {
     expect(() => folderPath(folders, 'a')).not.toThrow();
   });
 });
+
+describe('buildFolderTree 的递归完整性（防止渲染层丢层级）', () => {
+  it('三层嵌套时每一层都能从树上取到，不会中途断裂', () => {
+    const tree = buildFolderTree([
+      folder('a', 'L1'),
+      folder('b', 'L2', 'a'),
+      folder('c', 'L3', 'b'),
+      folder('d', 'L3-兄弟', 'b'),
+    ]);
+
+    const l1 = tree[0];
+    expect(l1.folder.id).toBe('a');
+    expect(l1.children).toHaveLength(1);
+
+    const l2 = l1.children[0];
+    expect(l2.folder.id).toBe('b');
+    // 关键：L2 必须自己带着 children，渲染时才不会以为它是叶子
+    expect(l2.children.map(n => n.folder.id)).toEqual(['c', 'd']);
+
+    expect(l2.children[0].children).toEqual([]);
+  });
+
+  it('每个节点都自带 children 数组，渲染层无需外部传参', () => {
+    const tree = buildFolderTree([
+      folder('a', 'L1'),
+      folder('b', 'L2', 'a'),
+    ]);
+
+    // 旧实现由父级另外传一个 Folder[] 给渲染函数，子级递归时漏传就丢层级。
+    // 这里锁定「节点自己携带子树」这一契约。
+    const walk = (nodes: ReturnType<typeof buildFolderTree>) => {
+      for (const node of nodes) {
+        expect(Array.isArray(node.children)).toBe(true);
+        walk(node.children);
+      }
+    };
+    walk(tree);
+  });
+
+  it('同一父级下的多个子文件夹都在列表里，不遗漏', () => {
+    const tree = buildFolderTree([
+      folder('p', '父'),
+      folder('c1', '子1', 'p', 0),
+      folder('c2', '子2', 'p', 1),
+      folder('c3', '子3', 'p', 2),
+    ]);
+
+    expect(tree[0].children).toHaveLength(3);
+  });
+});
