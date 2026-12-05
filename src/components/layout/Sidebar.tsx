@@ -576,12 +576,10 @@ export const Sidebar: React.FC = () => {
           </div>
         </ContextMenu>
         {isExpanded && (
-          <div
-            className={cn(
-              'relative w-full max-w-full overflow-hidden space-y-0',
-              hasChildren && 'mt-1 border-t border-gray-300/80 dark:border-gray-600/60'
+          <div className="relative w-full max-w-full overflow-hidden space-y-0">
+            {hasChildren && (
+              <div className="mt-1 h-px bg-gray-400/70 dark:bg-gray-600/70" />
             )}
-          >
             {childItems.map((item, index) => {
               const isLast = index === childItems.length - 1;
               // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
@@ -591,12 +589,12 @@ export const Sidebar: React.FC = () => {
                   {/* 竖线从父级下箭头位置往下走；最后一项只画到自身中线，避免尾部多出一截 */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-300 dark:bg-gray-600"
-                    style={isLast ? { height: `${rowMid}px` } : undefined}
+                    className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-400/70 dark:bg-gray-600"
+                    style={isLast ? { height: `${rowMid}px` } : { bottom: 0 }}
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-300 dark:bg-gray-600"
+                    className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-400/70 dark:bg-gray-600"
                     style={{ top: `${rowMid}px` }}
                   />
                   {item.type === 'folder' ? (
@@ -728,7 +726,7 @@ export const Sidebar: React.FC = () => {
             </button>
           </div>
 
-          <div className="w-full max-w-full overflow-hidden space-y-1 pr-4">
+          <div className="w-full max-w-full overflow-hidden space-y-1">
             {folderTree.map(node => renderFolder(node))}
 
             {rootDropZone}
