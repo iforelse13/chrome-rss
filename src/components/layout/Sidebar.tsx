@@ -455,7 +455,10 @@ export const Sidebar: React.FC = () => {
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          <CountBadge count={feed.unreadCount ?? 0} circle compact />
+          {/* 固定 24px 角标列，和文件夹的 24px 正方形保持同一中心线 */}
+          <span className="flex w-6 flex-shrink-0 justify-center">
+            <CountBadge count={feed.unreadCount ?? 0} circle compact />
+          </span>
         </button>
         <button
           type="button"
