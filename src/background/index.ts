@@ -182,6 +182,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true; // Keep channel open for async response
   }
 
+  if (message.type === 'UPDATE_FOLDER_FEEDS') {
+    updateFolderFeeds(message.folderId)
+      .then(result => sendResponse(result))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.type === 'UPDATE_ALL_FEEDS') {
     updateAllFeeds(message.force)
       .then(() => sendResponse({ success: true }))
@@ -323,6 +330,42 @@ async function updateSingleFeed(feedId: string) {
   // 页面本身不一定是发起刷新的入口，统一广播一次让文章列表重新加载
   await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
   return result;
+}
+
+/** 刷新一个文件夹及其所有子文件夹里的订阅源 */
+async function updateFolderFeeds(folderId: string) {
+  const folders = await db.folders.toArray();
+  const folderIds = new Set<string>([folderId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const folder of folders) {
+      if (folder.parentId && folderIds.has(folder.parentId) && !folderIds.has(folder.id)) {
+        folderIds.add(folder.id);
+        grew = true;
+      }
+    }
+  }
+
+  const feeds = (await db.feeds.toArray()).filter(
+    feed => !!feed.folderId && folderIds.has(feed.folderId)
+  );
+
+  let updated = 0;
+  let failed = 0;
+  for (const feed of feeds) {
+    try {
+      const result = await feedFetcher.updateFeedArticles(feed);
+      if (result.success) updated++;
+      else failed++;
+    } catch {
+      failed++;
+    }
+  }
+
+  await updateUnreadBadge();
+  await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
+  return { success: failed === 0, updated, failed };
 }
 
 async function resumeInterruptedJobs(): Promise<void> {

@@ -262,6 +262,23 @@ export const Sidebar: React.FC = () => {
     );
   };
 
+  const handleRefreshFolder = (folderId: string) => {
+    chrome.runtime?.sendMessage(
+      { type: 'UPDATE_FOLDER_FEEDS', folderId },
+      (response?: { success?: boolean; error?: string; updated?: number; failed?: number }) => {
+        if (chrome.runtime.lastError) {
+          console.error('Failed to refresh folder feeds:', chrome.runtime.lastError.message);
+          return;
+        }
+        if (response && !response.success) {
+          console.error('Failed to refresh folder feeds:', response.error);
+          return;
+        }
+        loadFeeds();
+      }
+    );
+  };
+
   const handleDragStart = (e: React.DragEvent, payload: DragPayload) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify(payload));
@@ -561,6 +578,11 @@ export const Sidebar: React.FC = () => {
       >
         <ContextMenu
           items={[
+            {
+              label: t('sidebar.refreshFolderFeeds'),
+              icon: <RefreshCw className="w-4 h-4" />,
+              onClick: () => handleRefreshFolder(folder.id),
+            },
             {
               label: t('sidebar.addSubfolder'),
               icon: <FolderPlus className="w-4 h-4" />,

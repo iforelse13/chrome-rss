@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Virtuoso } from 'react-virtuoso';
-import { Star, Circle, Download } from 'lucide-react';
+import { Star, Circle, Download, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store';
 import {
@@ -28,6 +28,7 @@ export const ArticleList: React.FC = () => {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(false);
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [refreshingTarget, setRefreshingTarget] = useState(false);
   const [presentations, setPresentations] = useState<Map<string, ArticlePresentation>>(new Map());
   const attemptedTitleTranslationsRef = useRef<Set<string>>(new Set());
   const titleTranslationInFlightRef = useRef(false);
@@ -316,6 +317,33 @@ export const ArticleList: React.FC = () => {
     }
   };
 
+  const handleRefreshTarget = () => {
+    const feedId = uiState.selectedFeedId;
+    const folderId = uiState.selectedFolderId;
+    if ((!feedId && !folderId) || refreshingTarget) return;
+
+    setRefreshingTarget(true);
+    const message = feedId
+      ? { type: 'UPDATE_FEED', feedId }
+      : { type: 'UPDATE_FOLDER_FEEDS', folderId };
+
+    chrome.runtime?.sendMessage(
+      message,
+      (response?: { success?: boolean; error?: string }) => {
+        setRefreshingTarget(false);
+        if (chrome.runtime.lastError) {
+          console.error('Failed to refresh selection:', chrome.runtime.lastError.message);
+          return;
+        }
+        if (response && !response.success) {
+          console.error('Failed to refresh selection:', response.error);
+          return;
+        }
+        loadFeeds();
+      }
+    );
+  };
+
   const handleToggleRead = async (article: Article) => {
     const newIsRead = !article.isRead;
     try {
@@ -420,6 +448,17 @@ export const ArticleList: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-2 text-xs"
+              disabled={(!uiState.selectedFeedId && !uiState.selectedFolderId) || refreshingTarget || bulkProcessing}
+              onClick={handleRefreshTarget}
+              title={t('toolbar.refresh')}
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5 mr-1', refreshingTarget && 'animate-spin')} />
+              {t('toolbar.refresh')}
+            </Button>
             <Button
               variant="ghost"
               size="sm"

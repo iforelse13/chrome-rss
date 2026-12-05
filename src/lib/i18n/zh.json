@@ -111,6 +111,7 @@
     "pin": "置顶",
     "unpin": "取消置顶",
     "addSubfolder": "新建子文件夹",
+    "refreshFolderFeeds": "刷新文件夹内订阅源",
     "expand": "展开",
     "collapse": "折叠"
   },

@@ -111,6 +111,7 @@
     "pin": "Pin to top",
     "unpin": "Unpin",
     "addSubfolder": "New subfolder",
+    "refreshFolderFeeds": "Refresh feeds in folder",
     "expand": "Expand",
     "collapse": "Collapse"
   },
