@@ -126,6 +126,7 @@ export const Sidebar: React.FC = () => {
     folderIds?: string[];
     title: string;
     value?: string;
+    textValue?: string;
   } | null>(null);
   const lastSelectionKeyRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
@@ -404,6 +405,7 @@ export const Sidebar: React.FC = () => {
       feedIds: [feed.id],
       title: t('sidebar.setColorForFeed', { name: feed.title }),
       value: feed.color,
+      textValue: feed.textColor,
     });
   };
 
@@ -412,6 +414,7 @@ export const Sidebar: React.FC = () => {
       folderIds: [folder.id],
       title: t('sidebar.setColorForFolder', { name: folder.name }),
       value: folder.color,
+      textValue: folder.textColor,
     });
   };
 
@@ -425,13 +428,13 @@ export const Sidebar: React.FC = () => {
     });
   };
 
-  const applyColor = async (color?: string) => {
+  const applyColor = async (color?: string, textColor?: string) => {
     if (!colorTarget) return;
     for (const feedId of colorTarget.feedIds ?? []) {
-      await db.feeds.update(feedId, { color, updatedAt: Date.now() });
+      await db.feeds.update(feedId, { color, textColor, updatedAt: Date.now() });
     }
     for (const folderId of colorTarget.folderIds ?? []) {
-      await db.folders.update(folderId, { color, updatedAt: Date.now() });
+      await db.folders.update(folderId, { color, textColor, updatedAt: Date.now() });
     }
     setColorTarget(null);
     await loadFeeds();
@@ -766,7 +769,10 @@ export const Sidebar: React.FC = () => {
           onDrop={e => e.preventDefault()}
           style={
             feed.color
-              ? { backgroundColor: feed.color, color: readableTextColor(feed.color) }
+              ? {
+                  backgroundColor: feed.color,
+                  color: feed.textColor || readableTextColor(feed.color),
+                }
               : undefined
           }
           onMouseDown={event => {
@@ -792,7 +798,7 @@ export const Sidebar: React.FC = () => {
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
               : 'bg-gray-200/80 text-gray-700 hover:bg-gray-300/70 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
-            selectedFeedIds.has(feed.id) && 'ring-1 ring-primary-400 bg-primary-50/70 dark:bg-primary-900/30',
+            selectedFeedIds.has(feed.id) && 'ring-1 ring-inset ring-primary-400 bg-primary-50/70 dark:bg-primary-900/30',
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
@@ -931,7 +937,10 @@ export const Sidebar: React.FC = () => {
             onDragEnd={() => dragging?.type === 'folder' && setDragging(null)}
             style={
               folder.color
-                ? { backgroundColor: folder.color, color: readableTextColor(folder.color) }
+                ? {
+                    backgroundColor: folder.color,
+                    color: folder.textColor || readableTextColor(folder.color),
+                  }
                 : undefined
             }
             className={cn(
@@ -940,7 +949,7 @@ export const Sidebar: React.FC = () => {
               tint.bg,
               tint.hover,
               isSelected && 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400',
-              isFolderMultiSelected && 'ring-1 ring-primary-400',
+              isFolderMultiSelected && 'ring-1 ring-inset ring-primary-400',
               isDropTarget && 'ring-2 ring-primary-500/50',
               'cursor-pointer'
             )}
@@ -1262,7 +1271,8 @@ export const Sidebar: React.FC = () => {
           onOpenChange={open => !open && setColorTarget(null)}
           title={colorTarget?.title ?? t('sidebar.setColor')}
           value={colorTarget?.value}
-          onSelect={color => void applyColor(color)}
+          textValue={colorTarget?.textValue}
+          onSelect={(color, textColor) => void applyColor(color, textColor)}
         />
 
         {/* Filter Rules Dialog */}

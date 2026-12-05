@@ -23,6 +23,8 @@ export interface Feed {
   isPinned?: boolean;
   /** 侧栏条目的自定义底色 */
   color?: string;
+  /** 侧栏条目的自定义文字颜色；未设置时根据底色自动计算 */
+  textColor?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -235,6 +237,8 @@ export interface Folder {
   isExpanded: boolean;
   /** 侧栏条目的自定义底色 */
   color?: string;
+  /** 侧栏条目的自定义文字颜色；未设置时根据底色自动计算 */
+  textColor?: string;
   createdAt: number;
   updatedAt: number;
 }
