@@ -23,6 +23,13 @@ import { FilterList } from '@/components/filter/FilterList';
 
 type DragPayload = { type: 'feed'; id: string } | { type: 'folder'; id: string };
 
+/** 文件夹层级底色：父级最深，子级逐层变浅（最多三档，再深复用最后一档） */
+const FOLDER_DEPTH_TINTS = [
+  { bg: 'bg-gray-300 dark:bg-gray-700', hover: 'hover:bg-gray-400 dark:hover:bg-gray-600' },
+  { bg: 'bg-gray-200 dark:bg-gray-800', hover: 'hover:bg-gray-300 dark:hover:bg-gray-700' },
+  { bg: 'bg-gray-100 dark:bg-gray-800/60', hover: 'hover:bg-gray-200 dark:hover:bg-gray-700' },
+] as const;
+
 function CountBadge({ count, tone = 'primary' }: { count: number; tone?: 'primary' | 'starred' }) {
   if (count <= 0) return null;
 
@@ -407,7 +414,8 @@ export const Sidebar: React.FC = () => {
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
-            indent && 'pl-8',
+            // 订阅源比所属文件夹再缩进一级，和子文件夹图标对齐
+            indent && 'pl-11',
             'hover:bg-gray-100 dark:hover:bg-gray-800',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -481,6 +489,8 @@ export const Sidebar: React.FC = () => {
     const isDropTarget = dropTarget?.type === 'folder' && dropTarget.id === folder.id;
     // 每层缩进 12px，子文件夹比父级更靠右
     const indentStyle = depth > 0 ? { marginLeft: `${depth * 12}px` } : undefined;
+    const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
+    const hasChildren = node.children.length > 0;
 
     return (
       <div
@@ -522,8 +532,8 @@ export const Sidebar: React.FC = () => {
             className={cn(
               // 文件夹是分组容器，用更深的底色 + 加粗与订阅源区分开
               'flex w-full max-w-full min-w-0 overflow-hidden items-center gap-1 rounded-md text-sm font-semibold transition-colors',
-              'bg-gray-200 dark:bg-gray-700/70',
-              'hover:bg-gray-300 dark:hover:bg-gray-600',
+              tint.bg,
+              tint.hover,
               isSelected && 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400',
               isDropTarget && 'ring-2 ring-primary-500/50',
               'cursor-pointer'
@@ -555,8 +565,13 @@ export const Sidebar: React.FC = () => {
           </div>
         </ContextMenu>
         {isExpanded && (
-          <div className="w-full max-w-full overflow-hidden space-y-0">
-            {node.children.length > 0 && (
+          <div
+            className={cn(
+              'w-full max-w-full overflow-hidden space-y-0',
+              hasChildren && 'mt-1 border-t border-gray-300/80 pt-1 dark:border-gray-600/60'
+            )}
+          >
+            {hasChildren && (
               <div className="space-y-0">
                 {node.children.map(child => renderFolder(child, depth + 1))}
               </div>
