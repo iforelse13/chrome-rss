@@ -579,8 +579,12 @@ export const Sidebar: React.FC = () => {
               const isLast = index === childItems.length - 1;
               // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
               const rowMid = item.type === 'folder' ? 18 : 14;
-              // 每一项顶部留 8px，让文件夹、订阅源之间都有间隔
-              const itemPad = 8;
+              const previousItem = index > 0 ? childItems[index - 1] : null;
+              // 同级兄弟之间用 4px 的小间隔；进入/退出文件夹组（不同级）保留 8px
+              const itemPad =
+                index === 0 || item.type === 'folder' || previousItem?.type === 'folder'
+                  ? 8
+                  : 4;
               return (
                 <div
                   key={item.type === 'folder' ? item.node.folder.id : item.feed.id}
