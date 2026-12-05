@@ -20,6 +20,10 @@ export default defineConfig({
     // .worktrees 是并行开发用的 git worktree，各自有完整源码与测试，
     // 不排除会把它们一起跑进来，干扰本仓库的测试结果
     exclude: ['**/node_modules/**', '**/dist/**', '**/reference/**', '**/.worktrees/**'],
+    // jsdom 默认不启用 localStorage，而主题与语言偏好都存在里面，
+    // 不开启会让相关测试在 import 阶段就崩在 localStorage.getItem 上
+    // 补齐 jsdom 缺失的 localStorage（主题/语言偏好依赖它）
+    setupFiles: ['./tests/setup/jsdom-storage.ts'],
   },
   build: {
     sourcemap: true,

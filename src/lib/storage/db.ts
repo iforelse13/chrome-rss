@@ -1,5 +1,6 @@
-import Dexie, { Table } from 'dexie';
+import Dexie, { Table, type Transaction } from 'dexie';
 import {
+  POPUP_RECENT_SCAN_ARTICLES,
   POPUP_RECENT_TIME_WINDOW_DAYS,
   filterPopupUnreadCandidates,
   type PopupUnreadMode,
@@ -50,110 +51,23 @@ export class RSSDatabase extends Dexie {
       articles: 'id, feedId, pubDate, isRead, isStarred, [feedId+isRead], [feedId+pubDate], [isStarred+starredAt]',
     });
 
-    this.version(3)
-      .stores({
-        feeds: 'id, url, folderId, lastFetchTime, unreadCount',
-        articles: 'id, feedId, pubDate, isRead, isStarred, [feedId+isRead], [feedId+pubDate], [isStarred+starredAt]',
-        folders: 'id, parentId, order',
-        filters: 'id, feedId, enabled',
-        settings: '++id',
-      })
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(4)
-      .stores({
-        feeds: 'id, url, folderId, lastFetchTime, unreadCount',
-        articles: 'id, feedId, pubDate, isRead, isStarred, [feedId+isRead], [feedId+pubDate], [isStarred+starredAt]',
-        folders: 'id, parentId, order',
-        filters: 'id, feedId, enabled',
-        settings: '++id',
-        digests: 'id, date, generatedAt',
-      })
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(4)
-      .stores({})
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(5)
-      .stores({})
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(6)
-      .stores({})
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(7)
-      .stores({})
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(8)
-      .stores({
-        articleDocuments: 'articleId, contentHash, updatedAt',
-        articleArtifacts: 'id, articleId, kind, status, updatedAt, [articleId+kind]',
-        processingJobs: 'id, articleId, type, status, updatedAt, [status+updatedAt]',
-      })
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, mergeSettingsWithDefaults(setting as Settings));
-        }
-      });
-
-    this.version(9)
-      .stores({})
-      .upgrade(async transaction => {
-        const settings = await transaction.table('settings').toArray();
-        for (const setting of settings) {
-          await transaction
-            .table('settings')
-            .update(setting.id, normalizeSettings(setting as Partial<Settings>));
-        }
-      });
+    const upgradeSettings = async (transaction: Transaction) => {
+      const settings = transaction.table('settings');
+      for (const row of await settings.toArray()) {
+        await settings.update(row.id, normalizeSettings(row));
+      }
+    };
+    this.version(3).stores({}).upgrade(upgradeSettings);
+    this.version(4).stores({ digests: 'id, date, generatedAt' }).upgrade(upgradeSettings);
+    for (const version of [5, 6, 7]) {
+      this.version(version).stores({}).upgrade(upgradeSettings);
+    }
+    this.version(8).stores({
+      articleDocuments: 'articleId, contentHash, updatedAt',
+      articleArtifacts: 'id, articleId, kind, status, updatedAt, [articleId+kind]',
+      processingJobs: 'id, articleId, type, status, updatedAt, [status+updatedAt]',
+    }).upgrade(upgradeSettings);
+    this.version(9).stores({}).upgrade(upgradeSettings);
   }
 }
 
@@ -279,10 +193,6 @@ function isPositiveInterval(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-function mergeSettingsWithDefaults(partial: Partial<Settings>): Settings {
-  return normalizeSettings(partial);
-}
-
 // Initialize default settings
 export async function initializeSettings(): Promise<void> {
   const count = await db.settings.count();
@@ -353,10 +263,6 @@ export async function deleteFeed(id: string): Promise<void> {
   );
 }
 
-export async function getFeed(id: string): Promise<Feed | undefined> {
-  return await db.feeds.get(id);
-}
-
 export async function getFeedByUrl(url: string): Promise<Feed | undefined> {
   return await db.feeds.where('url').equals(url).first();
 }
@@ -367,22 +273,12 @@ export async function getAllFeeds(): Promise<Feed[]> {
 
 export async function getFeedsByFolder(folderId?: string): Promise<Feed[]> {
   if (folderId === undefined) {
-    return await db.feeds.where('folderId').equals(undefined as any).toArray();
+    return db.feeds.filter(feed => feed.folderId == null).toArray();
   }
   return await db.feeds.where('folderId').equals(folderId).toArray();
 }
 
 // Article operations
-export async function addArticle(article: Omit<Article, 'id' | 'createdAt'>): Promise<string> {
-  const id = crypto.randomUUID();
-  await db.articles.add({
-    ...article,
-    id,
-    createdAt: Date.now(),
-  });
-  return id;
-}
-
 export async function addArticles(articles: Omit<Article, 'id' | 'createdAt'>[]): Promise<void> {
   const now = Date.now();
   await db.articles.bulkAdd(
@@ -394,10 +290,6 @@ export async function addArticles(articles: Omit<Article, 'id' | 'createdAt'>[])
   );
 }
 
-export async function updateArticle(id: string, updates: Partial<Article>): Promise<void> {
-  await db.articles.update(id, updates);
-}
-
 export async function saveArticleDocument(document: ArticleDocument): Promise<void> {
   const existing = await db.articleDocuments.get(document.articleId);
   await db.articleDocuments.put({
@@ -407,55 +299,34 @@ export async function saveArticleDocument(document: ArticleDocument): Promise<vo
   });
 }
 
-export async function getArticleDocument(articleId: string): Promise<ArticleDocument | undefined> {
-  return db.articleDocuments.get(articleId);
-}
-
 export async function getArticleArtifacts(articleId: string): Promise<ArticleArtifact[]> {
   return db.articleArtifacts.where('articleId').equals(articleId).toArray();
 }
 
-export async function getArticleArtifact(
-  articleId: string,
-  kind: ArticleArtifact['kind']
-): Promise<ArticleArtifact | undefined> {
-  return db.articleArtifacts.where('[articleId+kind]').equals([articleId, kind]).first();
-}
-
-export async function saveArticleArtifact(artifact: ArticleArtifact): Promise<void> {
-  await db.articleArtifacts.put({ ...artifact, updatedAt: Date.now() });
-}
-
-export async function saveProcessingJob(job: ArticleProcessingJob): Promise<void> {
-  await db.processingJobs.put({ ...job, updatedAt: Date.now() });
-}
-
-export async function markArticleAsRead(id: string, isRead: boolean = true): Promise<void> {
-  await db.articles.update(id, {
-    isRead,
-    readAt: isRead ? Date.now() : undefined,
+export async function markArticleAsRead(id: string, isRead = true) {
+  return db.transaction('rw', db.articles, db.feeds, async () => {
+    const article = await db.articles.get(id);
+    if (!article) return;
+    const feed = await db.feeds.get(article.feedId);
+    let unreadCount = feed?.unreadCount ?? 0;
+    let readAt = article.readAt;
+    if (article.isRead !== isRead) {
+      readAt = isRead ? Date.now() : undefined;
+      await db.articles.update(id, { isRead, readAt });
+      unreadCount = Math.max(0, unreadCount + (isRead ? -1 : 1));
+      await db.feeds.update(article.feedId, { unreadCount });
+    }
+    return { feedId: article.feedId, readAt, unreadCount };
   });
 }
 
-export async function toggleArticleStar(id: string): Promise<void> {
-  const article = await db.articles.get(id);
-  if (article) {
-    await db.articles.update(id, {
-      isStarred: !article.isStarred,
-      starredAt: !article.isStarred ? Date.now() : undefined,
-    });
-  }
-}
-
 export async function recalcFeedUnreadCount(feedId: string): Promise<number> {
-  const unreadCount = await db.articles
-    .where('feedId')
-    .equals(feedId)
-    .and(article => article.isRead === false)
-    .count();
-
-  await db.feeds.update(feedId, { unreadCount });
-  return unreadCount;
+  return db.transaction('rw', db.feeds, db.articles, async () => {
+    const unreadCount = await db.articles.where('feedId').equals(feedId)
+      .and(article => article.isRead === false).count();
+    await db.feeds.update(feedId, { unreadCount });
+    return unreadCount;
+  });
 }
 
 export async function recalcAllFeedUnreadCounts(): Promise<void> {
@@ -467,28 +338,21 @@ export async function bulkUpdateArticlesReadStatus(
   articles: Article[],
   isRead: boolean
 ): Promise<Map<string, number>> {
-  const affectedFeedIds = new Set<string>();
-  const timestamp = isRead ? Date.now() : undefined;
-
-  await db.transaction('rw', db.articles, async () => {
-    for (const article of articles) {
-      if (article.isRead === isRead) continue;
-      await db.articles.update(article.id, {
-        isRead,
-        readAt: timestamp,
-      });
-      affectedFeedIds.add(article.feedId);
-    }
+  return db.transaction('rw', db.articles, db.feeds, async () => {
+    const ids = [...new Set(articles.map(article => article.id))];
+    const stored = await db.articles.bulkGet(ids);
+    const feedIds = new Set<string>();
+    const readAt = isRead ? Date.now() : undefined;
+    const updates = stored.flatMap(article => {
+      if (!article) return [];
+      feedIds.add(article.feedId);
+      return article.isRead === isRead ? [] : [{ key: article.id, changes: { isRead, readAt } }];
+    });
+    await db.articles.bulkUpdate(updates);
+    const counts = new Map<string, number>();
+    for (const feedId of feedIds) counts.set(feedId, await recalcFeedUnreadCount(feedId));
+    return counts;
   });
-
-  const unreadMap = new Map<string, number>();
-
-  for (const feedId of affectedFeedIds) {
-    const unread = await recalcFeedUnreadCount(feedId);
-    unreadMap.set(feedId, unread);
-  }
-
-  return unreadMap;
 }
 
 export async function getArticlesByFeed(
@@ -558,8 +422,11 @@ export async function searchArticles(query: string): Promise<Article[]> {
  * 取弹窗要展示的未读文章。
  *
  * 三种范围模式见 popup-unread.ts 的类型说明。取数策略：
- * - all / count：未读是小比例数据，直接全表筛选再截取，结果准确
- * - time：可以借助 pubDate 索引只查窗口内的，避免全表扫描
+ * - time：借助 pubDate 索引只查窗口内的记录，不必全表扫描
+ * - all / count：沿 pubDate 倒序游标逐条过滤未读，取够即停
+ *
+ * 采用 cursor + filter 而不是先 toArray() 再筛，大库下内存占用更低；
+ * filter 在游标上逐条执行，不会像「先 limit 再筛」那样把未读漏掉。
  *
  * 说明：count 模式若「最近 N 篇恰好都已读」会返回空列表，与顶部未读总数
  * 不一致，这是模式自身的定义行为；需要一条不漏时用 all。
@@ -568,17 +435,42 @@ export async function getPopupUnreadArticles(
   limit: number,
   mode: PopupUnreadMode = 'all'
 ): Promise<Article[]> {
+  if (limit <= 0) return [];
+
+  const now = Date.now();
+
   if (mode === 'time') {
-    const cutoff = Date.now() - POPUP_RECENT_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    const cutoff = now - POPUP_RECENT_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
     const windowed = await db.articles
       .where('pubDate')
       .aboveOrEqual(cutoff)
       .toArray();
-    return filterPopupUnreadCandidates(windowed, 'time', Date.now()).slice(0, limit);
+    return filterPopupUnreadCandidates(windowed, 'time', now).slice(0, limit);
   }
 
-  const candidates = await db.articles.toArray();
-  return filterPopupUnreadCandidates(candidates, mode, Date.now()).slice(0, limit);
+  if (mode === 'count') {
+    // 只扫最近 N 篇，因此需要先按时间取这批再筛未读
+    const recent = await db.articles.orderBy('pubDate').reverse().limit(POPUP_RECENT_SCAN_ARTICLES).toArray();
+    return filterPopupUnreadCandidates(recent, 'count', now).slice(0, limit);
+  }
+
+  // all：全部未读，取够 limit 即停
+  return db.articles
+    .orderBy('pubDate')
+    .reverse()
+    .filter(article => article.isRead === false)
+    .limit(limit)
+    .toArray();
+}
+
+/**
+ * 兼容别名：等价于「全部未读」模式的弹窗查询。
+ *
+ * 上游原本导出 getRecentUnreadArticles，本分支为支持三种范围模式改名为
+ * getPopupUnreadArticles；保留此别名避免调用方与既有测试失效。
+ */
+export function getRecentUnreadArticles(limit: number): Promise<Article[]> {
+  return getPopupUnreadArticles(limit, 'all');
 }
 
 export async function deleteOldArticles(retentionDays: number): Promise<number> {
@@ -620,10 +512,6 @@ export async function deleteFolder(id: string): Promise<void> {
   await db.folders.delete(id);
   // Move feeds in this folder to root
   await db.feeds.where('folderId').equals(id).modify({ folderId: undefined });
-}
-
-export async function getAllFolders(): Promise<Folder[]> {
-  return await db.folders.orderBy('order').toArray();
 }
 
 /** Returns only root folders (parentId undefined), ordered by order. */
@@ -678,7 +566,7 @@ export async function getSettings(): Promise<Settings> {
     await initializeSettings();
     return (await db.settings.toArray())[0];
   }
-  return mergeSettingsWithDefaults(settings[0]);
+  return normalizeSettings(settings[0]);
 }
 
 export async function updateSettings(updates: Partial<Settings>): Promise<void> {
@@ -728,9 +616,4 @@ export async function addDigest(digest: Omit<Digest, 'id' | 'createdAt'>): Promi
 
 export async function getDigestByDate(date: string): Promise<Digest | undefined> {
   return await db.digests.where('date').equals(date).first();
-}
-
-export async function getLatestDigest(): Promise<Digest | undefined> {
-  const all = await db.digests.orderBy('generatedAt').reverse().toArray();
-  return all[0];
 }

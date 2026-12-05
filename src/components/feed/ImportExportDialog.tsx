@@ -5,14 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
-  addArticles,
-  addFeed,
   addFolder,
   getAllFeeds,
   getFeedByUrl,
   getRootFolders,
 } from '@/lib/storage/db';
-import { feedFetcher, rssItemToArticle } from '@/lib/fetcher/feed-fetcher';
+import { feedFetcher } from '@/lib/fetcher/feed-fetcher';
 import { parseOpmlWithStructure, generateOpml } from '@/lib/opml';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
 
@@ -73,37 +71,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           return;
         }
 
-        const fetched = await feedFetcher.fetchFeed(url);
-        // OPML 导入从来不带条件头，304 只可能来自异常的中间层，按失败处理
-        if (fetched.notModified || !fetched.feed) {
-          failed++;
-          return;
-        }
-        const rssFeed = fetched.feed;
-        const favicon = await feedFetcher.getFeedFavicon(url);
-
-        const feedId = await addFeed({
-          url,
-          title: rssFeed.title || entry.title || url,
-          description: rssFeed.description || undefined,
-          link: rssFeed.link || entry.htmlUrl,
-          favicon,
-          folderId,
-          // 0 = 跟随全局默认间隔（settings.defaultUpdateInterval）
-          updateInterval: 0,
-          lastFetchTime: Date.now(),
-          lastFetchStatus: 'success',
-          unreadCount: rssFeed.items.length,
-          sortOrder: Date.now(),
-          etag: fetched.etag,
-          lastModified: fetched.lastModified,
-        });
-
-        if (rssFeed.items.length > 0) {
-          const articles = rssFeed.items.map(item => rssItemToArticle(item, feedId));
-          await addArticles(articles);
-        }
-
+        await feedFetcher.subscribe(url, folderId, entry);
         imported++;
       } catch (error) {
         console.error('Failed to import feed from OPML entry:', error);

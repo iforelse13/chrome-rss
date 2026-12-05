@@ -6,6 +6,7 @@ import type { Article, Feed } from '@/types';
 // 真 IndexedDB 在这里没有价值，而且 jsdom 下不可靠，所以把存储层整体替换成可观测的假实现。
 const storage = vi.hoisted(() => ({
   existingArticles: [] as Article[],
+  feedsById: {} as Record<string, unknown>,
   addArticles: vi.fn(async () => undefined),
   updateFeed: vi.fn(async () => undefined),
 }));
@@ -17,6 +18,16 @@ vi.mock('@/lib/storage/db', () => ({
         equals: () => ({ toArray: async () => storage.existingArticles }),
       }),
     },
+    feeds: {
+      // 合并上游后 updateFeedArticles 走事务，内层会检查 feed 是否仍存在且 URL 未变
+      get: async (id: string) => storage.feedsById[id] ?? { id, url: FEED_URL },
+    },
+    // 事务直接执行回调即可：测试断言的是「写了什么」，不关心真实事务语义
+    transaction: async (_mode: string, ...args: unknown[]) => {
+      const fn = args[args.length - 1] as () => Promise<unknown>;
+      return fn();
+    },
+    filters: {},
   },
   addArticles: storage.addArticles,
   updateFeed: storage.updateFeed,
@@ -94,6 +105,7 @@ function lastFeedUpdate(): Partial<Feed> {
 
 beforeEach(() => {
   storage.existingArticles = [];
+  storage.feedsById = {};
   storage.addArticles.mockClear();
   storage.updateFeed.mockClear();
   fetchMock = vi.fn();
@@ -224,9 +236,9 @@ describe('updateFeedArticles 使用条件请求', () => {
     expect(updates.lastFetchStatus).toBe('success');
     expect(updates.lastFetchError).toBeUndefined();
     expect(typeof updates.lastFetchTime).toBe('number');
-    // 304 没有新的验证字段，不能把已有的 etag 冲掉
-    expect(updates.etag).toBeUndefined();
-    expect(updates.lastModified).toBeUndefined();
+    // 304 没有新的验证字段，必须原样保留已有的 etag / lastModified。
+    // 注意是「保留」而不是「不写」：显式写回旧值可以避免后续任何路径误清空。
+    expect(updates.etag).toBe('W/"stored"');
   });
 
   it('200 时把新的 etag / lastModified 写回 feed', async () => {

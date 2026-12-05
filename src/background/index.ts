@@ -10,6 +10,7 @@ import { updateUnreadBadge } from '../lib/chrome/badge';
 import { getAIConfig, chatCompletion, createAICompletionSession, getConfiguredAIProviders, isArtifactFromConfiguredProvider } from '../lib/ai/client';
 import { buildSummarizePrompt, buildDigestPrompt, buildTitleTranslationPrompt, buildBodyTranslationPrompt, buildAttentionAnalysisPrompt, parseJSONResponse } from '../lib/ai/prompts';
 import type {
+  Feed,
   ArticleArtifact,
   ArticleProcessingJob,
   ArticleSummary,
@@ -22,35 +23,17 @@ import { validateAttentionAnalysis, validateBodyTranslation, validateTitleTransl
 import { buildBenchmarkMessages, evaluateBenchmarkContent, getBenchmarkSample } from '@/lib/ai/benchmark';
 import type { ImageRefererRuleRequest } from '@/lib/chrome/image-referer';
 
-// Listen for extension installation
-chrome.runtime.onInstalled.addListener(async (details) => {
-  console.log('Extension installed:', details.reason);
+chrome.runtime.onInstalled.addListener(setupUpdateAlarm);
+chrome.runtime.onStartup.addListener(setupUpdateAlarm);
 
-  // Always (re)create alarms so periodic updates survive extension reloads/updates
-  await setupUpdateAlarm();
-});
-
-// Alarms can be cleared when the extension is reloaded; recreate on browser startup
-chrome.runtime.onStartup.addListener(async () => {
-  await setupUpdateAlarm();
-});
-
-// Set up periodic alarm for feed updates
 async function setupUpdateAlarm() {
-  // Clear existing alarm
-  await chrome.alarms.clear('feedUpdate');
-
   // 全局调度心跳：每个 feed 是否要抓取由它自己的 updateInterval 决定，
   // 这里只负责按固定节奏唤醒 Service Worker 检查一次（见 feed-scheduler.ts）
+  // 同名 alarm 会被 create 覆盖，不需要先 clear
   await chrome.alarms.create('feedUpdate', {
     periodInMinutes: SCHEDULER_HEARTBEAT_MINUTES,
   });
-
-  // Set up daily digest alarm (every 24 hours)
-  await chrome.alarms.clear('dailyDigest');
-  await chrome.alarms.create('dailyDigest', {
-    periodInMinutes: 1440,
-  });
+  await chrome.alarms.create('dailyDigest', { periodInMinutes: 1440 });
 
   console.log('Feed update alarm created');
 }
@@ -68,8 +51,19 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 });
 
-// Update all feeds
-async function updateAllFeeds(force = false) {
+let activeRefresh: { force: boolean; done: Promise<void> } | undefined;
+
+function updateAllFeeds(force = false): Promise<void> {
+  if (activeRefresh) {
+    if (force && !activeRefresh.force) return activeRefresh.done.then(() => updateAllFeeds(true));
+    return activeRefresh.done;
+  }
+  const done = refreshFeeds(force).finally(() => { activeRefresh = undefined; });
+  activeRefresh = { force, done };
+  return done;
+}
+
+async function refreshFeeds(force: boolean) {
   console.log('Starting feed update...', force ? '(forced)' : '');
 
   try {
@@ -88,25 +82,53 @@ async function updateAllFeeds(force = false) {
     let newArticlesCount = 0;
     let notModifiedCount = 0;
 
+    // 按域名分组后最多 4 路并行：不同来源互不干扰，同一来源仍串行且间隔 1 秒，
+    // 避免把单个站点打爆。原来逐源串行且每个源都等 1 秒，多源时耗时线性叠加。
+    const byOrigin = new Map<string, Feed[]>();
     for (const feed of dueFeeds) {
-      console.log(`Updating feed: ${feed.title}`);
-      const result = await feedFetcher.updateFeedArticles(feed);
-
-      if (result.success) {
-        updatedCount++;
-        newArticlesCount += result.newArticlesCount || 0;
-        // 304 说明条件请求生效、整篇正文都没下载，单独打一行便于确认节省是否发生
-        if (result.notModified) {
-          notModifiedCount++;
-          console.log(`Not modified (304), skipped download: ${feed.title}`);
-        }
+      let origin = feed.url;
+      try {
+        origin = new URL(feed.url).origin;
+      } catch {
+        // URL 非法的交给 fetcher 去记录错误
       }
-
-      // Add small delay between requests to avoid overwhelming servers
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const group = byOrigin.get(origin);
+      if (group) group.push(feed);
+      else byOrigin.set(origin, [feed]);
     }
 
-    console.log(`Feed update complete. Updated ${updatedCount} feeds (${notModifiedCount} not modified), ${newArticlesCount} new articles`);
+    const groups = Array.from(byOrigin.values());
+    let cursor = 0;
+
+    const worker = async () => {
+      while (cursor < groups.length) {
+        const group = groups[cursor];
+        cursor += 1;
+
+        for (const [index, feed] of group.entries()) {
+          if (index > 0) await new Promise(resolve => setTimeout(resolve, 1000));
+
+          console.log(`Updating feed: ${feed.title}`);
+          const result = await feedFetcher.updateFeedArticles(feed);
+
+          if (result.success) {
+            updatedCount++;
+            newArticlesCount += result.newArticlesCount || 0;
+            // 304 说明条件请求生效、整篇正文都没下载，单独打一行便于确认节省是否发生
+            if (result.notModified) {
+              notModifiedCount++;
+              console.log(`Not modified (304), skipped download: ${feed.title}`);
+            }
+          }
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: Math.min(4, groups.length) }, worker));
+
+    console.log(
+      `Feed update complete. Updated ${updatedCount} feeds (${notModifiedCount} not modified), ${newArticlesCount} new articles`
+    );
 
     // 自动摘要跟着心跳跑、不跟着「本轮有没有抓到东西」跑：它的候选窗口按文章
     // 发布时间计算，若只在有 feed 到期时才扫描，间隔较长的源会整块漏掉窗口内的文章
@@ -118,14 +140,8 @@ async function updateAllFeeds(force = false) {
     }
 
     await updateUnreadBadge();
-
-    // Notify UI pages to reload feeds
-    const tabs = await chrome.tabs.query({});
-    for (const tab of tabs) {
-      if (tab.id) {
-        chrome.tabs.sendMessage(tab.id, { type: 'FEEDS_UPDATED' }).catch(() => {/* tab may not have listener */});
-      }
-    }
+    // The reader and popup are extension pages and may both be closed.
+    await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
 
     // Show notification if there are new articles
     if (newArticlesCount > 0) {

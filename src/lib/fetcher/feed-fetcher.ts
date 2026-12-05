@@ -1,6 +1,6 @@
 import type { Feed, RSSFeed, RSSItem, Article } from '@/types';
 import { rssParser } from '../parser/rss-parser';
-import { db, addArticles, updateFeed, getEnabledFiltersByFeedId } from '../storage/db';
+import { db, addArticles, addFeed, updateFeed, getEnabledFiltersByFeedId } from '../storage/db';
 import { applyFilters } from '../filter/engine';
 
 export interface FetchResult {
@@ -83,6 +83,22 @@ export function rssItemToArticle(
     category: item.category,
     size: item.size,
   };
+}
+
+/** 把 RSS 条目转成待入库文章，按 guid 去重（seen 由调用方维护） */
+function collectNewArticles(
+  items: RSSItem[],
+  feedId: string,
+  seen = new Set<string>()
+): Omit<Article, 'id' | 'createdAt'>[] {
+  const articles: Omit<Article, 'id' | 'createdAt'>[] = [];
+  for (const item of items) {
+    const guid = getArticleGuidFromItem(item);
+    if (seen.has(guid)) continue;
+    seen.add(guid);
+    articles.push(rssItemToArticle(item, feedId, guid));
+  }
+  return articles;
 }
 
 /**
@@ -189,6 +205,43 @@ export class FeedFetcher {
     }
   }
 
+  async subscribe(url: string, folderId?: string, fallback?: { title: string; htmlUrl?: string }) {
+    const fetched = await this.fetchFeed(url);
+    // 新增订阅时没人带条件头，理论上不会有 304；真遇到就当失败，
+    // 否则会静默加一个空 feed 进去
+    if (fetched.notModified || !fetched.feed) {
+      throw new Error('Failed to fetch feed: server returned 304 Not Modified');
+    }
+    const rss = fetched.feed;
+    const favicon = await this.getFeedFavicon(url);
+
+    return db.transaction('rw', db.feeds, db.articles, async () => {
+      const feedId = await addFeed({
+        url,
+        folderId,
+        favicon,
+        title: rss.title || fallback?.title || url,
+        description: rss.description,
+        link: rss.link || fallback?.htmlUrl,
+        // 0 = 跟随全局默认间隔，之后改设置里的默认值时新订阅会自动跟着变
+        updateInterval: 0,
+        lastFetchTime: Date.now(),
+        lastFetchStatus: 'success',
+        unreadCount: 0,
+        // 首次抓取的验证字段直接留存，下一轮即可发条件请求
+        ...(fetched.etag ? { etag: fetched.etag } : {}),
+        ...(fetched.lastModified ? { lastModified: fetched.lastModified } : {}),
+      });
+
+      const articles = collectNewArticles(rss.items, feedId);
+      if (articles.length) {
+        await addArticles(articles);
+        await updateFeed(feedId, { unreadCount: articles.length });
+      }
+      return feedId;
+    });
+  }
+
   async updateFeedArticles(feed: Feed): Promise<FetchResult> {
     try {
       const { notModified, feed: rssFeed, etag, lastModified } = await this.fetchFeed(feed.url, {
@@ -196,115 +249,113 @@ export class FeedFetcher {
         lastModified: feed.lastModified,
       });
 
-      // 304：内容没变化，只刷新抓取状态即可，不新增文章也不覆盖已有的 etag
-      if (notModified || !rssFeed) {
-        await updateFeed(feed.id, {
-          lastFetchTime: Date.now(),
-          lastFetchStatus: 'success',
-          lastFetchError: undefined,
-        });
-
-        return {
-          success: true,
-          notModified: true,
-          newArticlesCount: 0,
-          etag: etag ?? feed.etag,
-          lastModified: lastModified ?? feed.lastModified,
-        };
-      }
-
-      // 响应里可能不带验证字段（部分源不给），此时保留旧值，不要写 undefined 抹掉
+      // 响应可能不带验证字段（部分源不给），此时保留旧值，不要写 undefined 抹掉
       const validators = {
         etag: etag ?? feed.etag,
         lastModified: lastModified ?? feed.lastModified,
       };
 
-      // Get existing article GUIDs for this feed
-      const existingArticles = await db.articles
-        .where('feedId')
-        .equals(feed.id)
-        .toArray();
-
-      const existingGuids = new Set<string>();
-      for (const article of existingArticles) {
-        let guid = article.guid?.trim() || article.link?.trim();
-        if (!guid) {
-          guid = crypto.randomUUID();
-          await db.articles.update(article.id, { guid });
-        }
-        existingGuids.add(guid);
-      }
-
-      const normalizedItems = rssFeed.items.map(item => ({
-        item,
-        guid: getArticleGuidFromItem(item),
-      }));
-
-      // Filter out articles we already have
-      const newItems = normalizedItems.filter(({ guid }) => !existingGuids.has(guid));
-
-      // 早于附件解析功能的文章没有 enclosures，这里按 guid 补齐，只能补，不能覆盖
-      const itemsByGuid = new Map(normalizedItems.map(entry => [entry.guid, entry.item]));
-      for (const article of existingArticles) {
-        const guid = article.guid?.trim() || article.link?.trim();
-        if (!guid) continue;
-        const item = itemsByGuid.get(guid);
-        if (!item) continue;
-
-        const updates = getAttachmentBackfill(article, item);
-        if (updates) {
-          await db.articles.update(article.id, updates);
-        }
-      }
-
-      if (newItems.length > 0) {
-        // Convert RSS items to Article objects
-        const newArticles = newItems.map(({ item, guid }) =>
-          rssItemToArticle(item, feed.id, guid)
-        );
-
-        // Apply filter rules
-        const filters = await getEnabledFiltersByFeedId(feed.id);
-        const filteredArticles = applyFilters(newArticles, filters);
-
-        await addArticles(filteredArticles);
-
-        // Update feed metadata
-        await updateFeed(feed.id, {
-          title: rssFeed.title || feed.title,
-          description: rssFeed.description || feed.description,
-          link: rssFeed.link || feed.link,
-          lastFetchTime: Date.now(),
-          lastFetchStatus: 'success',
-          lastFetchError: undefined,
-          unreadCount: feed.unreadCount + filteredArticles.length,
-          ...validators,
-        });
-      } else {
-        // No new articles, just update fetch time
-        // 这条路径同样要写回 etag：首次抓取往往没有新文章，不写就永远拿不到 304
+      // 304：内容没变化，只刷新抓取状态，不新增文章也不清空已有验证字段
+      if (notModified || !rssFeed) {
         await updateFeed(feed.id, {
           lastFetchTime: Date.now(),
           lastFetchStatus: 'success',
           lastFetchError: undefined,
           ...validators,
         });
+        return {
+          success: true,
+          notModified: true,
+          newArticlesCount: 0,
+          etag: validators.etag,
+          lastModified: validators.lastModified,
+        };
       }
+
+      // 事务内完成：读旧文章 → 补附件字段 → 插入新文章 → 回写 feed，
+      // 避免中途失败留下「文章已入库但未读数没加」这类不一致
+      const newArticlesCount = await db.transaction(
+        'rw',
+        db.feeds,
+        db.articles,
+        db.filters,
+        async () => {
+          const current = await db.feeds.get(feed.id);
+          if (!current || current.url !== feed.url) return 0;
+
+          const existing = await db.articles.where('feedId').equals(feed.id).toArray();
+          const seen = new Set<string>();
+          let unreadCount = 0;
+
+          for (const article of existing) {
+            let guid = article.guid?.trim() || article.link?.trim();
+            if (!guid) {
+              guid = crypto.randomUUID();
+              await db.articles.update(article.id, { guid });
+            }
+            seen.add(guid);
+            if (!article.isRead) unreadCount++;
+          }
+
+          // 早于附件解析功能的文章没有 enclosures，按 guid 补齐，只补空缺不覆盖
+          const itemsByGuid = new Map(
+            rssFeed.items.map(item => [getArticleGuidFromItem(item), item])
+          );
+          for (const article of existing) {
+            const guid = article.guid?.trim() || article.link?.trim();
+            if (!guid) continue;
+            const item = itemsByGuid.get(guid);
+            if (!item) continue;
+            const updates = getAttachmentBackfill(article, item);
+            if (updates) {
+              await db.articles.update(article.id, updates);
+            }
+          }
+
+          const fresh = collectNewArticles(rssFeed.items, feed.id, seen);
+          const stored = fresh.length
+            ? applyFilters(fresh, await getEnabledFiltersByFeedId(feed.id))
+            : [];
+          if (stored.length) await addArticles(stored);
+
+          await updateFeed(feed.id, {
+            ...(fresh.length
+              ? {
+                  title: rssFeed.title || current.title,
+                  description: rssFeed.description || current.description,
+                  link: rssFeed.link || current.link,
+                }
+              : {}),
+            unreadCount: unreadCount + stored.filter(article => !article.isRead).length,
+            lastFetchTime: Date.now(),
+            lastFetchStatus: 'success',
+            lastFetchError: undefined,
+            // 首次抓取往往没有新文章，这条路径也必须写回验证字段，
+            // 否则永远拿不到下一次的 304
+            ...validators,
+          });
+
+          return stored.length;
+        }
+      );
 
       return {
         success: true,
         notModified: false,
         feed: rssFeed,
-        newArticlesCount: newItems.length,
-        ...validators,
+        newArticlesCount,
+        etag: validators.etag,
+        lastModified: validators.lastModified,
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
-      await updateFeed(feed.id, {
-        lastFetchTime: Date.now(),
-        lastFetchStatus: 'error',
-        lastFetchError: errorMessage,
+      await db.transaction('rw', db.feeds, async () => {
+        if ((await db.feeds.get(feed.id))?.url === feed.url) {
+          await updateFeed(feed.id, {
+            lastFetchTime: Date.now(), lastFetchStatus: 'error', lastFetchError: errorMessage,
+          });
+        }
       });
 
       return {

@@ -4,8 +4,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { addFeed, addArticles } from '@/lib/storage/db';
-import { feedFetcher, rssItemToArticle } from '@/lib/fetcher/feed-fetcher';
+import { feedFetcher } from '@/lib/fetcher/feed-fetcher';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
@@ -34,39 +33,7 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
     setLoading(true);
 
     try {
-      // Fetch and validate the feed
-      const fetched = await feedFetcher.fetchFeed(url);
-      // 新增订阅时没人带条件头，理论上不会有 304；真遇到就当获取失败，别静默加个空 feed
-      if (fetched.notModified || !fetched.feed) {
-        throw new Error('Failed to fetch feed: server returned 304 Not Modified');
-      }
-      const rssFeed = fetched.feed;
-      const favicon = await feedFetcher.getFeedFavicon(url);
-
-      // Add feed to database
-      const feedId = await addFeed({
-        url,
-        title: rssFeed.title,
-        description: rssFeed.description,
-        link: rssFeed.link,
-        favicon,
-        folderId: folderId || undefined,
-        // 0 = 跟随全局默认间隔（settings.defaultUpdateInterval），
-        // 之后在设置里改默认值时，新建的 feed 会自动跟着变
-        updateInterval: 0,
-        lastFetchTime: Date.now(),
-        lastFetchStatus: 'success',
-        unreadCount: rssFeed.items.length,
-        sortOrder: Date.now(),
-        // 首次抓取的验证字段直接留存，下一轮就能发条件请求
-        etag: fetched.etag,
-        lastModified: fetched.lastModified,
-      });
-
-      if (rssFeed.items.length > 0) {
-        const articles = rssFeed.items.map(item => rssItemToArticle(item, feedId));
-        await addArticles(articles);
-      }
+      await feedFetcher.subscribe(url, folderId || undefined);
 
       // Reset form
       setUrl('');
