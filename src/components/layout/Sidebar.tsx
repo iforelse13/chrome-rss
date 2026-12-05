@@ -52,8 +52,8 @@ function CountBadge({
         'flex-shrink-0 inline-flex items-center justify-center font-medium rounded',
         square
           ? compact
-            ? 'h-5 w-5 px-0 text-[10px]'
-            : 'h-6 w-6 px-0 text-[11px]'
+            ? 'h-5 w-5 px-0 text-[11px]'
+            : 'h-6 w-6 px-0 text-[12px]'
           : 'min-w-[22px] px-1.5 text-[11px]',
         tone === 'primary'
           ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-200'
@@ -457,9 +457,9 @@ export const Sidebar: React.FC = () => {
           aria-label={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
           aria-pressed={!!feed.isPinned}
           className={cn(
-            'absolute top-1/2 -translate-y-1/2 p-1 rounded transition-opacity',
+            'absolute top-1/2 -translate-y-1/2 rounded border border-gray-300/80 bg-gray-200/80 p-1 transition-opacity dark:border-gray-600 dark:bg-gray-700/80',
             indent ? 'left-1.5' : 'right-1',
-            'hover:bg-gray-200 dark:hover:bg-gray-700 focus-visible:opacity-100',
+            'hover:bg-gray-300 dark:hover:bg-gray-600 focus-visible:opacity-100',
             feed.isPinned
               ? 'opacity-100'
               : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:pointer-events-auto'
@@ -615,12 +615,12 @@ export const Sidebar: React.FC = () => {
                   {/* 竖线从父级下箭头位置往下走；最后一项只画到自身中线，避免尾部多出一截 */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-400/70 dark:bg-gray-600"
+                    className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-300 dark:bg-gray-600"
                     style={isLast ? { height: `${itemPad + rowMid}px` } : { bottom: 0 }}
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-400/70 dark:bg-gray-600"
+                    className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-300 dark:bg-gray-600"
                     style={{ top: `${itemPad + rowMid}px` }}
                   />
                   {item.type === 'folder' ? (
