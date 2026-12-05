@@ -10,7 +10,6 @@ import {
   db,
   deleteFeed,
   recalcAllFeedUnreadCounts,
-  reorderFolders,
   toggleFeedPin,
 } from '@/lib/storage/db';
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
@@ -69,6 +68,8 @@ export const Sidebar: React.FC = () => {
   );
   const [starredCount, setStarredCount] = useState<number>(0);
   const [showAddFolder, setShowAddFolder] = useState(false);
+  // 右键「新建子文件夹」时预选的父级
+  const [addSubfolderParent, setAddSubfolderParent] = useState<string | undefined>(undefined);
   const [showAddFeed, setShowAddFeed] = useState(false);
   const [renameFolder, setRenameFolder] = useState<FolderType | null>(null);
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
@@ -287,22 +288,19 @@ export const Sidebar: React.FC = () => {
         await moveFeedToFolder(payload.id, undefined);
       }
     } else if (payload.type === 'folder' && target.type === 'folder' && target.id) {
-      const srcIdx = orderedFolders.findIndex(f => f.id === payload!.id);
-      const tgtIdx = orderedFolders.findIndex(f => f.id === target.id);
-      if (srcIdx === -1 || tgtIdx === -1) return;
-      const next = [...orderedFolders];
-      const [moved] = next.splice(srcIdx, 1);
-      next.splice(tgtIdx, 0, moved);
-      setOrderedFolders(next);
-      await reorderFolders(next.map(f => f.id));
+      // 拖到另一个文件夹上 = 成为它的子文件夹（而不是单纯换位置）。
+      // 必须挡住「拖到自身或自己的子孙下」，否则会成环。
+      const descendantIds = collectDescendantFolderIds(orderedFolders, payload.id);
+      if (descendantIds.has(target.id)) {
+        setDragging(null);
+        return;
+      }
+      await updateFolder(payload.id, { parentId: target.id });
+      await loadFolders();
     } else if (payload.type === 'folder' && target.type === 'root') {
-      const srcIdx = orderedFolders.findIndex(f => f.id === payload!.id);
-      if (srcIdx === -1) return;
-      const next = [...orderedFolders];
-      const [moved] = next.splice(srcIdx, 1);
-      next.push(moved);
-      setOrderedFolders(next);
-      await reorderFolders(next.map(f => f.id));
+      // 拖到根区域 = 移出父级，回到最外层
+      await updateFolder(payload.id, { parentId: undefined });
+      await loadFolders();
     }
 
     setDragging(null);
@@ -453,6 +451,22 @@ export const Sidebar: React.FC = () => {
     </ContextMenu>
   );
 
+  /** 收集某文件夹的所有子孙 id（含自身），用于挡住成环的拖拽 */
+  const collectDescendantFolderIds = (list: FolderType[], rootId: string): Set<string> => {
+    const ids = new Set<string>([rootId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const item of list) {
+        if (item.parentId && ids.has(item.parentId) && !ids.has(item.id)) {
+          ids.add(item.id);
+          grew = true;
+        }
+      }
+    }
+    return ids;
+  };
+
   /**
    * 渲染一个文件夹及其内容。
    *
@@ -475,6 +489,15 @@ export const Sidebar: React.FC = () => {
       >
         <ContextMenu
           items={[
+            {
+              label: t('sidebar.addSubfolder'),
+              icon: <FolderPlus className="w-4 h-4" />,
+              onClick: () => {
+                // 记住目标父级，交给 AddFolderDialog 预选
+                setAddSubfolderParent(folder.id);
+                setShowAddFolder(true);
+              },
+            },
             {
               label: t('sidebar.rename'),
               icon: <Folder className="w-4 h-4" />,
@@ -676,8 +699,12 @@ export const Sidebar: React.FC = () => {
 
         <AddFolderDialog
           open={showAddFolder}
-          onOpenChange={setShowAddFolder}
+          onOpenChange={open => {
+            setShowAddFolder(open);
+            if (!open) setAddSubfolderParent(undefined);
+          }}
           onFolderAdded={loadFolders}
+          defaultParentId={addSubfolderParent}
         />
         <AddFeedDialog
           open={showAddFeed}
