@@ -25,9 +25,9 @@ type DragPayload = { type: 'feed'; id: string } | { type: 'folder'; id: string }
 
 /** 文件夹层级底色：父级最深，子级逐层变浅（最多三档，再深复用最后一档） */
 const FOLDER_DEPTH_TINTS = [
-  { bg: 'bg-gray-300 dark:bg-gray-700', hover: 'hover:bg-gray-400 dark:hover:bg-gray-600' },
-  { bg: 'bg-gray-200 dark:bg-gray-800', hover: 'hover:bg-gray-300 dark:hover:bg-gray-700' },
-  { bg: 'bg-gray-100 dark:bg-gray-800/60', hover: 'hover:bg-gray-200 dark:hover:bg-gray-700' },
+  { bg: 'bg-gray-400/60 dark:bg-gray-600/80', hover: 'hover:bg-gray-400/80 dark:hover:bg-gray-600' },
+  { bg: 'bg-gray-300/80 dark:bg-gray-700/80', hover: 'hover:bg-gray-300 dark:hover:bg-gray-700' },
+  { bg: 'bg-gray-200 dark:bg-gray-800/70', hover: 'hover:bg-gray-300/80 dark:hover:bg-gray-700' },
 ] as const;
 
 /** 文件夹每深一层相对父级的缩进量；也是树状引导线分支的长度基准 */
@@ -420,7 +420,7 @@ export const Sidebar: React.FC = () => {
             indent && 'pl-8',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-              : 'bg-gray-100/80 text-gray-700 hover:bg-gray-200/80 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
+              : 'bg-gray-200/80 text-gray-700 hover:bg-gray-300/70 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
@@ -579,8 +579,8 @@ export const Sidebar: React.FC = () => {
               const isLast = index === childItems.length - 1;
               // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
               const rowMid = item.type === 'folder' ? 18 : 14;
-              // 文件夹之间用留白隔开，不再画水平分隔线
-              const itemPad = item.type === 'folder' ? 8 : 0;
+              // 每一项顶部留 8px，让文件夹、订阅源之间都有间隔
+              const itemPad = 8;
               return (
                 <div
                   key={item.type === 'folder' ? item.node.folder.id : item.feed.id}
