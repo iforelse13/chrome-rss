@@ -24,7 +24,10 @@ import { EditFeedDialog } from '@/components/feed/EditFeedDialog';
 import { MoveFeedsDialog } from '@/components/feed/MoveFeedsDialog';
 import { FilterList } from '@/components/filter/FilterList';
 
-type DragPayload = { type: 'feed'; id: string } | { type: 'folder'; id: string };
+type DragPayload =
+  | { type: 'feed'; id: string; feedIds?: string[] }
+  | { type: 'folder'; id: string };
+type SelectableItem = { key: string; feedIds: string[] };
 
 /** 文件夹层级底色：父级最深，子级逐层变浅（最多三档，再深复用最后一档） */
 const FOLDER_DEPTH_TINTS = [
@@ -115,7 +118,8 @@ export const Sidebar: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedFeedIds, setSelectedFeedIds] = useState<Set<string>>(() => new Set());
   const [showMoveFeeds, setShowMoveFeeds] = useState(false);
-  const lastFeedClickRef = useRef<string | null>(null);
+  const lastSelectionKeyRef = useRef<string | null>(null);
+  const multiSelectHandledRef = useRef(false);
   const droppedRef = useRef(false);
 
   const rootFeeds = useMemo(
@@ -141,22 +145,40 @@ export const Sidebar: React.FC = () => {
     return map;
   }, [feeds]);
 
-  // 当前展开状态下，侧栏里实际渲染的订阅源顺序；Shift 连选按这个顺序取区间
-  const flattenedFeedIds = useMemo(() => {
-    const ids: string[] = [];
+  // 每个文件夹包含的全部订阅源（含子文件夹）；选中文件夹等于选中这些源
+  const folderFeedIds = useMemo(() => {
+    const result = new Map<string, string[]>();
+    const visit = (node: FolderTreeNode): string[] => {
+      const ids = (orderedFeedsByFolder.get(node.folder.id) ?? []).map(feed => feed.id);
+      for (const child of node.children) ids.push(...visit(child));
+      result.set(node.folder.id, ids);
+      return ids;
+    };
+    for (const node of folderTree) visit(node);
+    return result;
+  }, [folderTree, orderedFeedsByFolder]);
+
+  // 当前展开状态下侧栏的可见选择单元（文件夹行 + 订阅源行），Shift 连选按这个顺序取区间
+  const selectableItems = useMemo(() => {
+    const items: SelectableItem[] = [];
     const walk = (nodes: FolderTreeNode[]) => {
       for (const node of nodes) {
-        if (!(node.folder.isExpanded ?? true)) continue;
-        walk(node.children);
-        for (const feed of orderedFeedsByFolder.get(node.folder.id) ?? []) {
-          ids.push(feed.id);
+        items.push({
+          key: `folder:${node.folder.id}`,
+          feedIds: folderFeedIds.get(node.folder.id) ?? [],
+        });
+        if (node.folder.isExpanded ?? true) {
+          walk(node.children);
+          for (const feed of orderedFeedsByFolder.get(node.folder.id) ?? []) {
+            items.push({ key: `feed:${feed.id}`, feedIds: [feed.id] });
+          }
         }
       }
     };
     walk(folderTree);
-    for (const feed of rootFeeds) ids.push(feed.id);
-    return ids;
-  }, [folderTree, orderedFeedsByFolder, rootFeeds]);
+    for (const feed of rootFeeds) items.push({ key: `feed:${feed.id}`, feedIds: [feed.id] });
+    return items;
+  }, [folderTree, folderFeedIds, orderedFeedsByFolder, rootFeeds]);
 
   useEffect(() => {
     setOrderedFolders(folders);
@@ -270,44 +292,76 @@ export const Sidebar: React.FC = () => {
 
   const clearFeedSelection = () => {
     setSelectedFeedIds(new Set());
-    lastFeedClickRef.current = null;
+    lastSelectionKeyRef.current = null;
   };
 
-  const handleFeedClickWithSelection = (event: React.MouseEvent, feedId: string) => {
+  const applySelectionClick = (
+    event: React.MouseEvent,
+    key: string,
+    feedIds: string[]
+  ) => {
     const isToggle = event.ctrlKey || event.metaKey;
     const isRange = event.shiftKey;
-
-    // 普通点击保持原来的「打开订阅源」行为
-    if (!isToggle && !isRange) {
-      clearFeedSelection();
-      lastFeedClickRef.current = feedId;
-      handleFeedClick(feedId);
-      return;
-    }
 
     event.preventDefault();
     setSelectedFeedIds(prev => {
       const next = new Set(prev);
-      const anchor = lastFeedClickRef.current;
+      const anchor = lastSelectionKeyRef.current;
 
       if (isRange && anchor) {
-        const anchorIndex = flattenedFeedIds.indexOf(anchor);
-        const currentIndex = flattenedFeedIds.indexOf(feedId);
+        const anchorIndex = selectableItems.findIndex(item => item.key === anchor);
+        const currentIndex = selectableItems.findIndex(item => item.key === key);
         if (anchorIndex >= 0 && currentIndex >= 0) {
           const [start, end] = anchorIndex < currentIndex
             ? [anchorIndex, currentIndex]
             : [currentIndex, anchorIndex];
           if (!isToggle) next.clear();
-          for (let i = start; i <= end; i += 1) next.add(flattenedFeedIds[i]);
+          for (let i = start; i <= end; i += 1) {
+            selectableItems[i].feedIds.forEach(id => next.add(id));
+          }
           return next;
         }
       }
 
-      if (next.has(feedId)) next.delete(feedId);
-      else next.add(feedId);
+      // 首次普通点击只负责定位锚点，不会进入多选；下一次 Ctrl 点击时
+      // 把锚点本身也算进来，符合资源管理器的选择直觉。
+      if (isToggle && prev.size === 0 && anchor && anchor !== key) {
+        const anchorItem = selectableItems.find(item => item.key === anchor);
+        anchorItem?.feedIds.forEach(id => next.add(id));
+      }
+
+      const allSelected = feedIds.length > 0 && feedIds.every(id => next.has(id));
+      if (allSelected) feedIds.forEach(id => next.delete(id));
+      else feedIds.forEach(id => next.add(id));
       return next;
     });
-    lastFeedClickRef.current = feedId;
+    lastSelectionKeyRef.current = key;
+  };
+
+  const handleFeedClickWithSelection = (event: React.MouseEvent, feedId: string) => {
+    const key = `feed:${feedId}`;
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      clearFeedSelection();
+      lastSelectionKeyRef.current = key;
+      handleFeedClick(feedId);
+      return;
+    }
+    applySelectionClick(event, key, [feedId]);
+  };
+
+  const handleFolderClickWithSelection = (
+    event: React.MouseEvent,
+    folderId: string,
+    feedIds: string[]
+  ) => {
+    const key = `folder:${folderId}`;
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      clearFeedSelection();
+      lastSelectionKeyRef.current = key;
+      handleFolderClick(folderId);
+      return;
+    }
+    applySelectionClick(event, key, feedIds);
   };
 
   const handleRefreshSelected = () => {
@@ -409,6 +463,13 @@ export const Sidebar: React.FC = () => {
     setDragging(payload);
   };
 
+  const handleFeedDragStart = (e: React.DragEvent, feedId: string) => {
+    const feedIds = selectedFeedIds.has(feedId)
+      ? Array.from(selectedFeedIds)
+      : [feedId];
+    handleDragStart(e, { type: 'feed', id: feedId, feedIds });
+  };
+
   const handleDragOver = (e: React.DragEvent, target: { type: 'folder' | 'root' | 'feed'; id?: string }) => {
     e.preventDefault();
     e.stopPropagation();
@@ -424,6 +485,16 @@ export const Sidebar: React.FC = () => {
     }
 
     // Dragging feed
+    if (dragging.feedIds && dragging.feedIds.length > 1) {
+      if (target.type === 'folder' && target.id) {
+        setDropTarget({ type: 'folder', id: target.id });
+      } else if (target.type === 'root') {
+        setDropTarget({ type: 'root' });
+      } else {
+        setDropTarget(null);
+      }
+      return;
+    }
     if (target.type === 'folder' && target.id) {
       setDropTarget({ type: 'folder', id: target.id });
     } else if (target.type === 'root') {
@@ -475,11 +546,13 @@ export const Sidebar: React.FC = () => {
     }
 
     if (payload.type === 'feed') {
+      const feedIds = payload.feedIds?.length ? payload.feedIds : [payload.id];
       if (target.type === 'folder' && target.id) {
-        await moveFeedToFolder(payload.id, target.id);
+        for (const feedId of feedIds) await moveFeedToFolder(feedId, target.id);
       } else if (target.type === 'root') {
-        await moveFeedToFolder(payload.id, undefined);
+        for (const feedId of feedIds) await moveFeedToFolder(feedId, undefined);
       }
+      if (feedIds.length > 1) clearFeedSelection();
     } else if (payload.type === 'folder' && target.type === 'folder' && target.id) {
       // 拖到另一个文件夹上 = 成为它的子文件夹（而不是单纯换位置）。
       // 必须挡住「拖到自身或自己的子孙下」，否则会成环。
@@ -507,6 +580,11 @@ export const Sidebar: React.FC = () => {
     }
 
     if (!dragging || dragging.type !== 'feed') {
+      setDragging(null);
+      return;
+    }
+
+    if (dragging.feedIds && dragging.feedIds.length > 1) {
       setDragging(null);
       return;
     }
@@ -597,11 +675,23 @@ export const Sidebar: React.FC = () => {
       <div className="group relative w-full max-w-full min-w-0">
         <button
           draggable
-          onDragStart={e => handleDragStart(e, { type: 'feed', id: feed.id })}
+          onDragStart={e => handleFeedDragStart(e, feed.id)}
           onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
           onDragEnd={handleDragEnd}
           onDrop={e => e.preventDefault()}
-          onClick={event => handleFeedClickWithSelection(event, feed.id)}
+          onMouseDown={event => {
+            if (event.shiftKey || event.ctrlKey || event.metaKey) {
+              multiSelectHandledRef.current = true;
+              handleFeedClickWithSelection(event, feed.id);
+            }
+          }}
+          onClick={event => {
+            if (multiSelectHandledRef.current) {
+              multiSelectHandledRef.current = false;
+              return;
+            }
+            handleFeedClickWithSelection(event, feed.id);
+          }}
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-1 text-xs transition-colors',
@@ -686,6 +776,10 @@ export const Sidebar: React.FC = () => {
       ? { marginLeft: `${FOLDER_INDENT}px`, width: `calc(100% - ${FOLDER_INDENT}px)` }
       : undefined;
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
+    const folderFeedIdsForNode = folderFeedIds.get(folder.id) ?? [];
+    const isFolderMultiSelected =
+      folderFeedIdsForNode.length > 0 &&
+      folderFeedIdsForNode.every(feedId => selectedFeedIds.has(feedId));
     const childItems: Array<
       | { type: 'folder'; node: FolderTreeNode }
       | { type: 'feed'; feed: Feed }
@@ -742,6 +836,7 @@ export const Sidebar: React.FC = () => {
               tint.bg,
               tint.hover,
               isSelected && 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400',
+              isFolderMultiSelected && 'ring-1 ring-primary-400',
               isDropTarget && 'ring-2 ring-primary-500/50',
               'cursor-pointer'
             )}
@@ -764,7 +859,19 @@ export const Sidebar: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => handleFolderClick(folder.id)}
+              onMouseDown={event => {
+                if (event.shiftKey || event.ctrlKey || event.metaKey) {
+                  multiSelectHandledRef.current = true;
+                  handleFolderClickWithSelection(event, folder.id, folderFeedIdsForNode);
+                }
+              }}
+              onClick={event => {
+                if (multiSelectHandledRef.current) {
+                  multiSelectHandledRef.current = false;
+                  return;
+                }
+                handleFolderClickWithSelection(event, folder.id, folderFeedIdsForNode);
+              }}
               className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-1.5 text-left"
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
@@ -945,7 +1052,7 @@ export const Sidebar: React.FC = () => {
         </div>
         </div>
 
-        {selectedFeedIds.size > 0 && (
+        {selectedFeedIds.size > 1 && (
           <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
             <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
               {t('sidebar.selectedCount', { count: selectedFeedIds.size })}
