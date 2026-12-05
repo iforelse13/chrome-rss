@@ -418,10 +418,9 @@ export const Sidebar: React.FC = () => {
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
             indent && 'pl-8',
-            'hover:bg-gray-100 dark:hover:bg-gray-800',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-              : 'text-gray-700 dark:text-gray-300',
+              : 'bg-gray-100/80 text-gray-700 hover:bg-gray-200/80 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
@@ -494,7 +493,6 @@ export const Sidebar: React.FC = () => {
       ? { marginLeft: `${FOLDER_INDENT}px`, width: `calc(100% - ${FOLDER_INDENT}px)` }
       : undefined;
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
-    const hasChildren = node.children.length > 0;
     const childItems: Array<
       | { type: 'folder'; node: FolderTreeNode }
       | { type: 'feed'; feed: Feed }
@@ -577,25 +575,28 @@ export const Sidebar: React.FC = () => {
         </ContextMenu>
         {isExpanded && (
           <div className="relative w-full max-w-full overflow-hidden space-y-0">
-            {hasChildren && (
-              <div className="mt-1 h-px bg-gray-400/70 dark:bg-gray-600/70" />
-            )}
             {childItems.map((item, index) => {
               const isLast = index === childItems.length - 1;
               // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
               const rowMid = item.type === 'folder' ? 18 : 14;
+              // 文件夹之间用留白隔开，不再画水平分隔线
+              const itemPad = item.type === 'folder' ? 8 : 0;
               return (
-                <div key={item.type === 'folder' ? item.node.folder.id : item.feed.id} className="relative">
+                <div
+                  key={item.type === 'folder' ? item.node.folder.id : item.feed.id}
+                  className="relative"
+                  style={itemPad ? { paddingTop: `${itemPad}px` } : undefined}
+                >
                   {/* 竖线从父级下箭头位置往下走；最后一项只画到自身中线，避免尾部多出一截 */}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-400/70 dark:bg-gray-600"
-                    style={isLast ? { height: `${rowMid}px` } : { bottom: 0 }}
+                    style={isLast ? { height: `${itemPad + rowMid}px` } : { bottom: 0 }}
                   />
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-400/70 dark:bg-gray-600"
-                    style={{ top: `${rowMid}px` }}
+                    style={{ top: `${itemPad + rowMid}px` }}
                   />
                   {item.type === 'folder' ? (
                     renderFolder(item.node, depth + 1)
