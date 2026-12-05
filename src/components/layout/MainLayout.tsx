@@ -96,7 +96,7 @@ export const MainLayout: React.FC = () => {
           <Sidebar />
         </div>
 
-        {uiState.specialView === 'digest' ? (
+        {settings?.enableDailyDigest && uiState.specialView === 'digest' ? (
           <div className="flex-1 bg-white dark:bg-gray-900">
             <DigestView />
           </div>

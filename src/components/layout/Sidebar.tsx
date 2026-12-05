@@ -81,6 +81,7 @@ export const Sidebar: React.FC = () => {
     feeds,
     folders,
     filters,
+    settings,
     uiState,
     setUIState,
     loadFeeds,
@@ -750,19 +751,21 @@ export const Sidebar: React.FC = () => {
               <CountBadge count={starredCount} tone="starred" large />
             </button>
 
-            <button
-              onClick={handleDigestClick}
-              className={cn(
-                'w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors',
-                'hover:bg-gray-100 dark:hover:bg-gray-700',
-                isDigestSelected
-                  ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-                  : 'text-gray-700 dark:text-gray-300'
-              )}
-            >
-              <Newspaper className="w-4 h-4 flex-shrink-0" />
-              <span className="flex-1 text-left">今日简报</span>
-            </button>
+            {settings?.enableDailyDigest && (
+              <button
+                onClick={handleDigestClick}
+                className={cn(
+                  'w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors',
+                  'hover:bg-gray-100 dark:hover:bg-gray-700',
+                  isDigestSelected
+                    ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
+                    : 'text-gray-700 dark:text-gray-300'
+                )}
+              >
+                <Newspaper className="w-4 h-4 flex-shrink-0" />
+                <span className="flex-1 text-left">今日简报</span>
+              </button>
+            )}
           </div>
 
           <div className="w-full max-w-full overflow-hidden space-y-1">

@@ -39,6 +39,16 @@ describe('defaultUpdateInterval normalization', () => {
   });
 });
 
+describe('daily digest setting', () => {
+  it('defaults to off for existing and new settings', () => {
+    expect(normalizeSettings({}).enableDailyDigest).toBe(false);
+  });
+
+  it('preserves an explicit opt-in', () => {
+    expect(normalizeSettings({ enableDailyDigest: true }).enableDailyDigest).toBe(true);
+  });
+});
+
 describe('弹窗未读模式', () => {
   it('默认是「全部未读」', () => {
     expect(normalizeSettings({}).popupUnreadMode).toBe('all');

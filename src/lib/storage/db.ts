@@ -101,6 +101,8 @@ const defaultSettings = {
   bodyTranslationProvider: 'ai' as const,
   defaultTranslationView: 'original' as const,
   enableAI: false,
+  // 默认关闭：简报依赖 AI，且不是所有用户都需要
+  enableDailyDigest: false,
   aiApiEndpoint: 'https://api.openai.com/v1',
   aiApiKey: '',
   aiModel: 'gpt-4o-2024-11-20',

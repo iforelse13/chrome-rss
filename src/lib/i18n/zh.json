@@ -78,6 +78,8 @@
     "autoTranslateTitlesDesc": "只处理最近加载且尚未翻译的英文标题。",
     "titleTranslationBatchLimit": "标题翻译批量上限",
     "showArticleQuality": "显示文章质量依据",
+    "enableDailyDigest": "启用首页「今日简报」",
+    "enableDailyDigestDesc": "在侧栏显示「今日简报」入口，使用 AI 生成每日文章摘要。默认关闭。",
     "fallbackProviders": "备用服务商（可选）",
     "fallbackProvidersDesc": "主服务临时不可用时，按列表顺序尝试。",
     "benchmarkCancelled": "测试已取消，已完成结果仍保留。",

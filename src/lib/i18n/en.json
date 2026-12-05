@@ -78,6 +78,8 @@
     "autoTranslateTitlesDesc": "Only titles loaded recently that have not been translated yet.",
     "titleTranslationBatchLimit": "Title translation batch limit",
     "showArticleQuality": "Show article quality evidence",
+    "enableDailyDigest": "Enable daily digest on home",
+    "enableDailyDigestDesc": "Show the Daily Digest entry in the sidebar and generate a daily article summary with AI. Off by default.",
     "fallbackProviders": "Fallback providers (optional)",
     "fallbackProvidersDesc": "Tried in order when the primary service is temporarily unavailable.",
     "benchmarkCancelled": "Test cancelled; completed results are kept.",

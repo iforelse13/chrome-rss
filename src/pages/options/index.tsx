@@ -765,6 +765,24 @@ const Options: React.FC = () => {
           {activeSection === 'ai-services' && (
           /* AI Summary */
           <div>
+            <div className="mb-6 flex items-center justify-between rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+              <div>
+                <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                  {t('settings.enableDailyDigest')}
+                </h3>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('settings.enableDailyDigestDesc')}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.enableDailyDigest ?? false}
+                onChange={(e) =>
+                  setSettings({ ...settings, enableDailyDigest: e.target.checked })
+                }
+                className="w-4 h-4"
+              />
+            </div>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">AI 摘要</h2>

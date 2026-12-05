@@ -296,6 +296,8 @@ export interface Settings {
   bodyTranslationProvider: 'ai' | 'google';
   defaultTranslationView: 'original' | 'translated' | 'bilingual';
   enableAI: boolean;
+  /** 是否在首页/侧栏显示「今日简报」入口，默认关闭 */
+  enableDailyDigest: boolean;
   aiApiEndpoint: string;
   aiApiKey: string;
   aiModel: string;
