@@ -45,8 +45,14 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 
   const runImport = async (text: string) => {
     const result = parseOpmlWithStructure(text);
-    const totalFeeds =
-      result.rootFeeds.length + result.folders.reduce((s, f) => s + f.feeds.length, 0);
+
+    // 递归统计所有层级的 feed，嵌套分组里的源也要算进去
+    const countFeeds = (folders: typeof result.rootFolders): number =>
+      folders.reduce(
+        (sum, folder) => sum + folder.feeds.length + countFeeds(folder.children),
+        0
+      );
+    const totalFeeds = result.rootFeeds.length + countFeeds(result.rootFolders);
     if (totalFeeds === 0) {
       throw new Error(t('importExport.noValidFeeds'));
     }
@@ -82,15 +88,33 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     const existingFolderCount = await getRootFolders().then(f => f.length);
     let order = existingFolderCount;
 
-    for (const folder of result.folders) {
+    // 递归创建文件夹树：子文件夹要挂在父级的 id 下，
+    // 否则导入多级 OPML 时层级会被压平
+    const importFolder = async (
+      folder: { name: string; feeds: { title: string; xmlUrl: string; htmlUrl?: string }[]; children: unknown[] },
+      parentId?: string
+    ): Promise<void> => {
       const folderId = await addFolder({
         name: folder.name,
+        parentId,
         order: order++,
         isExpanded: true,
       });
+
       for (const entry of folder.feeds) {
         await processEntry(entry, folderId);
       }
+
+      for (const child of folder.children) {
+        await importFolder(
+          child as { name: string; feeds: { title: string; xmlUrl: string; htmlUrl?: string }[]; children: unknown[] },
+          folderId
+        );
+      }
+    };
+
+    for (const folder of result.rootFolders) {
+      await importFolder(folder);
     }
 
     for (const entry of result.rootFeeds) {
