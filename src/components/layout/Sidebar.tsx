@@ -482,8 +482,8 @@ export const Sidebar: React.FC = () => {
             className={cn(
               // 文件夹是分组容器，用更深的底色 + 加粗与订阅源区分开
               'flex w-full max-w-full min-w-0 overflow-hidden items-center gap-1 rounded-md text-sm font-semibold transition-colors',
-              'bg-gray-100 dark:bg-gray-800/80',
-              'hover:bg-gray-200 dark:hover:bg-gray-700',
+              'bg-gray-200 dark:bg-gray-700/70',
+              'hover:bg-gray-300 dark:hover:bg-gray-600',
               isSelected && 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400',
               isDropTarget && 'ring-2 ring-primary-500/50',
               'cursor-pointer'
@@ -508,7 +508,7 @@ export const Sidebar: React.FC = () => {
               onClick={() => handleFolderClick(folder.id)}
               className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-2 text-left"
             >
-              <Folder className="w-4 h-4 flex-shrink-0 text-gray-600 dark:text-gray-400" />
+              <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
               <CountBadge count={folderFeeds.reduce((s, f) => s + (f.unreadCount || 0), 0)} />
             </button>
