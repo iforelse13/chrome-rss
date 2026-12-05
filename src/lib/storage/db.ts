@@ -486,13 +486,16 @@ export async function deleteOldArticles(retentionDays: number): Promise<number> 
 export async function addFolder(folder: Omit<Folder, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
   const now = Date.now();
   const id = crypto.randomUUID();
-  const maxOrder = await db.folders
-    .filter(f => f.parentId == null || f.parentId === undefined)
+  // 同级的末尾序号：按父级分别统计，嵌套文件夹才不会被算错位
+  const siblings = await db.folders
+    .filter(f => (f.parentId ?? undefined) === (folder.parentId ?? undefined))
     .count();
   await db.folders.add({
     ...folder,
-    parentId: undefined,
-    order: folder.order ?? maxOrder,
+    // 保留调用方传入的 parentId：原来这里写死 undefined 会覆盖它，
+    // 导致递归导入多级 OPML 时所有子文件夹都被压到顶层
+    parentId: folder.parentId ?? undefined,
+    order: folder.order ?? siblings,
     isExpanded: folder.isExpanded ?? true,
     id,
     createdAt: now,
