@@ -765,12 +765,12 @@ const Options: React.FC = () => {
           {activeSection === 'ai-services' && (
           /* AI Summary */
           <div>
-            <div className="mb-6 flex items-center justify-between rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+            <div className="mb-4 flex items-center justify-between">
               <div>
-                <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                   {t('settings.enableDailyDigest')}
-                </h3>
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   {t('settings.enableDailyDigestDesc')}
                 </p>
               </div>
