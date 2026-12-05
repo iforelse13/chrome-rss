@@ -30,6 +30,9 @@ const FOLDER_DEPTH_TINTS = [
   { bg: 'bg-gray-100 dark:bg-gray-800/60', hover: 'hover:bg-gray-200 dark:hover:bg-gray-700' },
 ] as const;
 
+/** 文件夹每深一层相对父级的缩进量；也是树状引导线分支的长度基准 */
+const FOLDER_INDENT = 20;
+
 function CountBadge({ count, tone = 'primary' }: { count: number; tone?: 'primary' | 'starred' }) {
   if (count <= 0) return null;
 
@@ -486,11 +489,19 @@ export const Sidebar: React.FC = () => {
     const isExpanded = folder.isExpanded ?? true;
     const isSelected = uiState.selectedFolderId === folder.id;
     const isDropTarget = dropTarget?.type === 'folder' && dropTarget.id === folder.id;
-    // 每层只相对父级缩进 12px；width 同步减掉缩进，保证各层右边缘对齐
-    const indentStyle = depth > 0 ? { marginLeft: '12px', width: 'calc(100% - 12px)' } : undefined;
+    // 每层只相对父级缩进一级；width 同步减掉缩进，保证各层右边缘对齐
+    const indentStyle = depth > 0
+      ? { marginLeft: `${FOLDER_INDENT}px`, width: `calc(100% - ${FOLDER_INDENT}px)` }
+      : undefined;
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
     const hasChildren = node.children.length > 0;
-    const hasContent = hasChildren || folderFeeds.length > 0;
+    const childItems: Array<
+      | { type: 'folder'; node: FolderTreeNode }
+      | { type: 'feed'; feed: Feed }
+    > = [
+      ...node.children.map(child => ({ type: 'folder' as const, node: child })),
+      ...folderFeeds.map(feed => ({ type: 'feed' as const, feed })),
+    ];
 
     return (
       <div
@@ -568,37 +579,34 @@ export const Sidebar: React.FC = () => {
           <div
             className={cn(
               'relative w-full max-w-full overflow-hidden space-y-0',
-              hasChildren && 'mt-1 border-t border-gray-300/80 pt-1 dark:border-gray-600/60'
+              hasChildren && 'mt-1 border-t border-gray-300/80 dark:border-gray-600/60'
             )}
           >
-            {hasContent && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 top-0 w-px bg-gray-300 dark:bg-gray-600"
-              />
-            )}
-            {hasChildren && (
-              <div className="space-y-0">
-                {node.children.map(child => (
-                  <div key={child.folder.id} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-0 top-1/2 z-10 h-px w-3 -translate-y-1/2 bg-gray-300 dark:bg-gray-600"
-                    />
-                    {renderFolder(child, depth + 1)}
-                  </div>
-                ))}
-              </div>
-            )}
-            {folderFeeds.map(feed => (
-              <div key={feed.id} className="relative ml-3">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-3 top-1/2 z-10 h-px w-3 -translate-y-1/2 bg-gray-300 dark:bg-gray-600"
-                />
-                {renderFeedItem(feed, true)}
-              </div>
-            ))}
+            {childItems.map((item, index) => {
+              const isLast = index === childItems.length - 1;
+              // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
+              const rowMid = item.type === 'folder' ? 18 : 14;
+              return (
+                <div key={item.type === 'folder' ? item.node.folder.id : item.feed.id} className="relative">
+                  {/* 竖线从父级下箭头位置往下走；最后一项只画到自身中线，避免尾部多出一截 */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-0 w-0.5 bg-gray-300 dark:bg-gray-600"
+                    style={isLast ? { height: `${rowMid}px` } : undefined}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 h-0.5 w-2 bg-gray-300 dark:bg-gray-600"
+                    style={{ top: `${rowMid}px` }}
+                  />
+                  {item.type === 'folder' ? (
+                    renderFolder(item.node, depth + 1)
+                  ) : (
+                    <div className="ml-5">{renderFeedItem(item.feed, true)}</div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -720,7 +728,7 @@ export const Sidebar: React.FC = () => {
             </button>
           </div>
 
-          <div className="w-full max-w-full overflow-hidden space-y-1">
+          <div className="w-full max-w-full overflow-hidden space-y-1 pr-4">
             {folderTree.map(node => renderFolder(node))}
 
             {rootDropZone}
