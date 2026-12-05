@@ -19,7 +19,7 @@ export const Toolbar: React.FC = () => {
     if (refreshing) return;
     setRefreshing(true);
     const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
-    chrome.runtime?.sendMessage({ type: 'UPDATE_ALL_FEEDS', force: true }, (response?: { success?: boolean; error?: string }) => {
+    chrome.runtime?.sendMessage({ type: 'UPDATE_ALL_FEEDS', force: true }, (response?: { success?: boolean; error?: string; failedTitles?: string[] }) => {
       dismissProgress();
       setRefreshing(false);
       if (chrome.runtime.lastError) {
@@ -32,7 +32,11 @@ export const Toolbar: React.FC = () => {
         showToast(t('toolbar.refreshFailed'));
         return;
       }
-      showToast(t('toolbar.refreshCompleted'));
+      if (response?.failedTitles?.length) {
+        showToast(`${t('toolbar.refreshFailed')}：${response.failedTitles.join('、')}`);
+      } else {
+        showToast(t('toolbar.refreshCompleted'));
+      }
       loadFeeds();
     });
   };

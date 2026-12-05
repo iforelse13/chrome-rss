@@ -246,7 +246,7 @@ export const Sidebar: React.FC = () => {
     });
   };
 
-  const handleRefreshFeed = (feedId: string) => {
+  const handleRefreshFeed = (feedId: string, feedTitle: string) => {
     const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FEED', feedId },
@@ -259,7 +259,7 @@ export const Sidebar: React.FC = () => {
         }
         if (response && !response.success) {
           console.error('Failed to refresh feed:', response.error);
-          showToast(t('toolbar.refreshFailed'));
+          showToast(t('toolbar.refreshFailedFeed', { title: feedTitle }));
           return;
         }
         showToast(t('toolbar.refreshCompleted'));
@@ -268,11 +268,17 @@ export const Sidebar: React.FC = () => {
     );
   };
 
-  const handleRefreshFolder = (folderId: string) => {
+  const handleRefreshFolder = (folderId: string, folderName: string) => {
     const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FOLDER_FEEDS', folderId },
-      (response?: { success?: boolean; error?: string; updated?: number; failed?: number }) => {
+      (response?: {
+        success?: boolean;
+        error?: string;
+        updated?: number;
+        failed?: number;
+        failedTitles?: string[];
+      }) => {
         dismissProgress();
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh folder feeds:', chrome.runtime.lastError.message);
@@ -281,10 +287,14 @@ export const Sidebar: React.FC = () => {
         }
         if (response && !response.success) {
           console.error('Failed to refresh folder feeds:', response.error);
-          showToast(t('toolbar.refreshFailed'));
+          showToast(t('toolbar.refreshFailedFeed', { title: folderName }));
           return;
         }
-        showToast(t('toolbar.refreshCompleted'));
+        if (response?.failedTitles?.length) {
+          showToast(`${t('toolbar.refreshFailed')}：${response.failedTitles.join('、')}`);
+        } else {
+          showToast(t('toolbar.refreshCompleted'));
+        }
         loadFeeds();
       }
     );
@@ -467,7 +477,7 @@ export const Sidebar: React.FC = () => {
         {
           label: t('sidebar.refreshFeed'),
           icon: <RefreshCw className="w-4 h-4" />,
-          onClick: () => handleRefreshFeed(feed.id),
+          onClick: () => handleRefreshFeed(feed.id, feed.title),
         },
         {
           label: t('sidebar.edit'),
@@ -592,7 +602,7 @@ export const Sidebar: React.FC = () => {
             {
               label: t('sidebar.refreshFolderFeeds'),
               icon: <RefreshCw className="w-4 h-4" />,
-              onClick: () => handleRefreshFolder(folder.id),
+              onClick: () => handleRefreshFolder(folder.id, folder.name),
             },
             {
               label: t('sidebar.addSubfolder'),

@@ -118,6 +118,8 @@
   "toolbar": {
     "refresh": "Refresh",
     "refreshStarted": "Refreshing feeds...",
+    "refreshProgress": "Refreshing feeds... ({{current}}/{{total}})",
+    "refreshFailedFeed": "Refresh failed: {{title}}",
     "refreshCompleted": "Refresh complete",
     "refreshFailed": "Refresh failed",
     "searchPlaceholder": "Search articles",

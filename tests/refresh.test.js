@@ -63,7 +63,7 @@ it('refreshes all recent subscriptions on manual request and persists the fetche
     await resetFeeds(['one', 'two', 'three', 'four']);
     fetchFeed.mockClear();
     const start = performance.now();
-    expect(await refresh(true)).toEqual({success: true});
+    expect(await refresh(true)).toEqual({success: true, failedTitles: []});
     samples.push(performance.now() - start);
     expect(fetchFeed).toHaveBeenCalledTimes(4);
     expect(await db.articles.count()).toBe(40);
@@ -98,7 +98,10 @@ it('forces recent feeds, skips them on schedule, and broadcasts once per coalesc
     // 并发的多次调用共享同一轮刷新（只在开始时广播一次、结束时广播一次）。
     // 本分支刻意只在整轮结束时发一次 FEEDS_UPDATED：重复广播会让阅读器和
     // 弹窗无谓地重载同一份数据。故这里只断言「恰好一次」。
-    expect(runtime.sendMessage.mock.calls).toEqual([[{type: 'FEEDS_UPDATED'}]]);
+    const updatedMessages = runtime.sendMessage.mock.calls.filter(
+      ([message]) => message?.type === 'FEEDS_UPDATED'
+    );
+    expect(updatedMessages).toEqual([[{type: 'FEEDS_UPDATED'}]]);
   }), {numRuns: 12});
 });
 

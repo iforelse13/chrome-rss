@@ -331,7 +331,7 @@ export const ArticleList: React.FC = () => {
 
     chrome.runtime?.sendMessage(
       message,
-      (response?: { success?: boolean; error?: string }) => {
+      (response?: { success?: boolean; error?: string; failedTitles?: string[] }) => {
         dismissProgress();
         setRefreshingTarget(false);
         if (chrome.runtime.lastError) {
@@ -344,7 +344,11 @@ export const ArticleList: React.FC = () => {
           showToast(t('toolbar.refreshFailed'));
           return;
         }
-        showToast(t('toolbar.refreshCompleted'));
+        if (response?.failedTitles?.length) {
+          showToast(`${t('toolbar.refreshFailed')}：${response.failedTitles.join('、')}`);
+        } else {
+          showToast(t('toolbar.refreshCompleted'));
+        }
         loadFeeds();
       }
     );

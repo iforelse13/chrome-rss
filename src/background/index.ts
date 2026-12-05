@@ -51,9 +51,11 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 });
 
-let activeRefresh: { force: boolean; done: Promise<void> } | undefined;
+type RefreshResult = { failedTitles: string[] };
 
-function updateAllFeeds(force = false): Promise<void> {
+let activeRefresh: { force: boolean; done: Promise<RefreshResult> } | undefined;
+
+function updateAllFeeds(force = false): Promise<RefreshResult> {
   if (activeRefresh) {
     if (force && !activeRefresh.force) return activeRefresh.done.then(() => updateAllFeeds(true));
     return activeRefresh.done;
@@ -63,8 +65,9 @@ function updateAllFeeds(force = false): Promise<void> {
   return done;
 }
 
-async function refreshFeeds(force: boolean) {
+async function refreshFeeds(force: boolean): Promise<RefreshResult> {
   console.log('Starting feed update...', force ? '(forced)' : '');
+  const failedTitles: string[] = [];
 
   try {
     const feeds = await getAllFeeds();
@@ -81,6 +84,7 @@ async function refreshFeeds(force: boolean) {
     let updatedCount = 0;
     let newArticlesCount = 0;
     let notModifiedCount = 0;
+    let completed = 0;
 
     // 按域名分组后最多 4 路并行：不同来源互不干扰，同一来源仍串行且间隔 1 秒，
     // 避免把单个站点打爆。原来逐源串行且每个源都等 1 秒，多源时耗时线性叠加。
@@ -119,7 +123,15 @@ async function refreshFeeds(force: boolean) {
               notModifiedCount++;
               console.log(`Not modified (304), skipped download: ${feed.title}`);
             }
+          } else {
+            failedTitles.push(feed.title);
           }
+          completed += 1;
+          await sendRefreshProgress({
+            current: completed,
+            total: dueFeeds.length,
+            failedTitle: result.success ? undefined : feed.title,
+          });
         }
       }
     };
@@ -136,7 +148,7 @@ async function refreshFeeds(force: boolean) {
 
     // 本轮没有任何 feed 到期：徽章、页面、通知都不会变，直接把这次心跳空转掉
     if (dueFeeds.length === 0) {
-      return;
+      return { failedTitles };
     }
 
     await updateUnreadBadge();
@@ -147,9 +159,19 @@ async function refreshFeeds(force: boolean) {
     if (newArticlesCount > 0) {
       await showNotification(newArticlesCount);
     }
+    return { failedTitles };
   } catch (error) {
     console.error('Error updating feeds:', error);
+    return { failedTitles };
   }
+}
+
+async function sendRefreshProgress(payload: {
+  current: number;
+  total: number;
+  failedTitle?: string;
+}): Promise<void> {
+  await chrome.runtime.sendMessage({ type: 'FEED_REFRESH_PROGRESS', payload }).catch(() => {});
 }
 
 // Show notification for new articles
@@ -191,7 +213,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.type === 'UPDATE_ALL_FEEDS') {
     updateAllFeeds(message.force)
-      .then(() => sendResponse({ success: true }))
+      .then(result => sendResponse({ success: true, ...result }))
       .catch(error => sendResponse({ success: false, error: error.message }));
     return true;
   }
@@ -353,19 +375,35 @@ async function updateFolderFeeds(folderId: string) {
 
   let updated = 0;
   let failed = 0;
+  let completed = 0;
+  const failedTitles: string[] = [];
   for (const feed of feeds) {
+    let feedFailed = false;
     try {
       const result = await feedFetcher.updateFeedArticles(feed);
       if (result.success) updated++;
-      else failed++;
+      else {
+        failed++;
+        failedTitles.push(feed.title);
+        feedFailed = true;
+      }
     } catch {
       failed++;
+      failedTitles.push(feed.title);
+      feedFailed = true;
+    } finally {
+      completed += 1;
+      await sendRefreshProgress({
+        current: completed,
+        total: feeds.length,
+        failedTitle: feedFailed ? feed.title : undefined,
+      });
     }
   }
 
   await updateUnreadBadge();
   await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
-  return { success: failed === 0, updated, failed };
+  return { success: failed === 0, updated, failed, failedTitles };
 }
 
 async function resumeInterruptedJobs(): Promise<void> {

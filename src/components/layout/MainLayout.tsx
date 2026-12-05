@@ -7,6 +7,7 @@ import { ArticleReader } from './ArticleReader';
 import { DigestView } from './DigestView';
 import { Toolbar } from './Toolbar';
 import i18n, { setStoredLanguage } from '@/lib/i18n';
+import { showProgressToast } from '@/lib/chrome/download-toast';
 
 const SIDEBAR_MIN = 180;
 const SIDEBAR_MAX = 480;
@@ -44,6 +45,25 @@ export const MainLayout: React.FC = () => {
       setStoredLanguage(settings.language);
     }
   }, [settings?.language]);
+
+  useEffect(() => {
+    const listener = (message: {
+      type?: string;
+      payload?: { current?: number; total?: number; failedTitle?: string };
+    }) => {
+      if (message?.type !== 'FEED_REFRESH_PROGRESS') return;
+      const { current, total, failedTitle } = message.payload ?? {};
+      if (failedTitle) {
+        showProgressToast(i18n.t('toolbar.refreshFailedFeed', { title: failedTitle }));
+        return;
+      }
+      if (typeof current === 'number' && typeof total === 'number' && total > 0) {
+        showProgressToast(i18n.t('toolbar.refreshProgress', { current, total }));
+      }
+    };
+    chrome.runtime?.onMessage?.addListener(listener);
+    return () => chrome.runtime?.onMessage?.removeListener(listener);
+  }, []);
 
   const articleListWidth = Math.max(ARTICLE_LIST_MIN, uiState.articleListWidth || 0);
   const sidebarWidth = Math.max(SIDEBAR_MIN, uiState.sidebarWidth || 0);
