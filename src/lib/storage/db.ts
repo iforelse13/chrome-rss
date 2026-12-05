@@ -517,12 +517,21 @@ export async function deleteFolder(id: string): Promise<void> {
   await db.feeds.where('folderId').equals(id).modify({ folderId: undefined });
 }
 
+/**
+ * Returns every folder, including nested ones, ordered by order.
+ *
+ * The sidebar builds its folder tree from this list: filtering out folders
+ * with a parentId here makes nested folders vanish from the whole UI.
+ */
+export async function getAllFolders(): Promise<Folder[]> {
+  const all = await db.folders.toArray();
+  return all.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
 /** Returns only root folders (parentId undefined), ordered by order. */
 export async function getRootFolders(): Promise<Folder[]> {
-  const all = await db.folders.toArray();
-  return all
-    .filter(f => f.parentId == null || f.parentId === undefined)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const all = await getAllFolders();
+  return all.filter(f => f.parentId == null || f.parentId === undefined);
 }
 
 /** Moves a feed to a folder (or root when folderId is undefined), recalculates sortOrder. */

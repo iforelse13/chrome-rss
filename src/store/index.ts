@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Feed, Article, Folder, Settings, UIState, FeedFilter } from '@/types';
 import {
   getAllFeeds,
-  getRootFolders,
+  getAllFolders,
   getSettings,
   updateSettings as updateSettingsDb,
   addFolder as addFolderDb,
@@ -130,7 +130,7 @@ export const useAppStore = create<AppStore>((set) => ({
 
   loadFolders: async () => {
     try {
-      const folders = await getRootFolders();
+      const folders = await getAllFolders();
       set({ folders });
     } catch (error) {
       console.error('Failed to load folders:', error);
@@ -209,20 +209,20 @@ export const useAppStore = create<AppStore>((set) => ({
 
   addFolder: async (folder) => {
     const id = await addFolderDb(folder);
-    const folders = await getRootFolders();
+    const folders = await getAllFolders();
     set({ folders });
     return id;
   },
 
   updateFolder: async (id, updates) => {
     await updateFolderDb(id, updates);
-    const folders = await getRootFolders();
+    const folders = await getAllFolders();
     set({ folders });
   },
 
   deleteFolder: async (id) => {
     await deleteFolderDb(id);
-    const folders = await getRootFolders();
+    const folders = await getAllFolders();
     set({ folders });
   },
 

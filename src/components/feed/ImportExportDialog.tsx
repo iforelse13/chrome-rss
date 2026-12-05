@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
   addFolder,
+  getAllFolders,
   getAllFeeds,
   getFeedByUrl,
-  getRootFolders,
 } from '@/lib/storage/db';
 import { feedFetcher } from '@/lib/fetcher/feed-fetcher';
 import { parseOpmlWithStructure, generateOpml } from '@/lib/opml';
@@ -85,7 +85,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
       }
     };
 
-    const existingFolderCount = await getRootFolders().then(f => f.length);
+    const existingFolderCount = await getAllFolders().then(f => f.length);
     let order = existingFolderCount;
 
     // 递归创建文件夹树：子文件夹要挂在父级的 id 下，
@@ -176,7 +176,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     setExportError(null);
 
     try {
-      const [feeds, folders] = await Promise.all([getAllFeeds(), getRootFolders()]);
+      const [feeds, folders] = await Promise.all([getAllFeeds(), getAllFolders()]);
       if (feeds.length === 0) {
         throw new Error(t('importExport.noFeedsToExport'));
       }
