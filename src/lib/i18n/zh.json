@@ -106,7 +106,8 @@
     "deleteFeedFailed": "删除订阅源失败，请稍后重试",
     "deleteFolderFailed": "删除文件夹失败，请稍后重试",
     "pin": "置顶",
-    "unpin": "取消置顶"
+    "unpin": "取消置顶",
+    "addSubfolder": "新建子文件夹"
   },
   "toolbar": {
     "refresh": "刷新",
@@ -224,7 +225,10 @@
     "nameRequired": "请输入文件夹名称",
     "createFailed": "创建文件夹失败，请重试",
     "create": "创建",
-    "creating": "创建中..."
+    "creating": "创建中...",
+    "parentLabel": "上级文件夹（可选）",
+    "parentNone": "无（放在最外层）",
+    "parentHint": "选择后，新文件夹会成为它的子文件夹。"
   },
   "renameFolder": {
     "title": "重命名文件夹",
@@ -234,7 +238,11 @@
     "nameRequired": "请输入文件夹名称",
     "renameFailed": "重命名失败，请重试",
     "saving": "保存中...",
-    "save": "保存"
+    "save": "保存",
+    "parentLabel": "上级文件夹",
+    "parentNone": "无（放在最外层）",
+    "parentHint": "改变上级即可移动该文件夹；不能移动到自身或其子孙之下。",
+    "parentCycle": "不能移动到自身或自己的子文件夹下面"
   },
   "importExport": {
     "title": "导入 / 导出订阅源",

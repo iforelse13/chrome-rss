@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAppStore } from '@/store';
 import type { Folder } from '@/types';
+import { buildFolderTree, folderPath } from '@/lib/utils/folder-tree';
 
 interface FolderRenameDialogProps {
   open: boolean;
@@ -25,13 +26,47 @@ export const FolderRenameDialog: React.FC<FolderRenameDialogProps> = ({
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [parentId, setParentId] = useState('');
+  const { folders } = useAppStore();
 
   useEffect(() => {
     if (folder) {
       setName(folder.name);
+      setParentId(folder.parentId ?? '');
       setError('');
     }
   }, [folder, open]);
+
+  /**
+   * 可选父级列表：排除自身及其所有子孙，否则会形成环。
+   */
+  const parentOptions = React.useMemo(() => {
+    if (!folder) return [];
+
+    const descendants = new Set<string>([folder.id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const item of folders) {
+        if (item.parentId && descendants.has(item.parentId) && !descendants.has(item.id)) {
+          descendants.add(item.id);
+          grew = true;
+        }
+      }
+    }
+
+    const options: { id: string; label: string }[] = [];
+    const walk = (nodes: ReturnType<typeof buildFolderTree>) => {
+      for (const node of nodes) {
+        if (!descendants.has(node.folder.id)) {
+          options.push({ id: node.folder.id, label: folderPath(folders, node.folder.id) });
+        }
+        walk(node.children);
+      }
+    };
+    walk(buildFolderTree(folders));
+    return options;
+  }, [folder, folders]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +81,10 @@ export const FolderRenameDialog: React.FC<FolderRenameDialogProps> = ({
 
     setLoading(true);
     try {
-      await updateFolder(folder.id, { name: trimmed });
+      await updateFolder(folder.id, {
+        name: trimmed,
+        parentId: parentId || undefined,
+      });
       onOpenChange(false);
       onRenamed();
     } catch (err) {
@@ -93,6 +131,31 @@ export const FolderRenameDialog: React.FC<FolderRenameDialogProps> = ({
                 onChange={(e) => setName(e.target.value)}
                 autoFocus
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="folder-rename-parent"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
+                {t('renameFolder.parentLabel')}
+              </label>
+              <select
+                id="folder-rename-parent"
+                value={parentId}
+                onChange={e => setParentId(e.target.value)}
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              >
+                <option value="">{t('renameFolder.parentNone')}</option>
+                {parentOptions.map(option => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t('renameFolder.parentHint')}
+              </p>
             </div>
 
             {error && (
