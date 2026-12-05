@@ -414,8 +414,7 @@ export const Sidebar: React.FC = () => {
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
-            // 订阅源比所属文件夹再缩进一级，和子文件夹图标对齐
-            indent && 'pl-11',
+            indent && 'pl-8',
             'hover:bg-gray-100 dark:hover:bg-gray-800',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -487,10 +486,11 @@ export const Sidebar: React.FC = () => {
     const isExpanded = folder.isExpanded ?? true;
     const isSelected = uiState.selectedFolderId === folder.id;
     const isDropTarget = dropTarget?.type === 'folder' && dropTarget.id === folder.id;
-    // 每层缩进 12px，子文件夹比父级更靠右
-    const indentStyle = depth > 0 ? { marginLeft: `${depth * 12}px` } : undefined;
+    // 每层只相对父级缩进 12px；width 同步减掉缩进，保证各层右边缘对齐
+    const indentStyle = depth > 0 ? { marginLeft: '12px', width: 'calc(100% - 12px)' } : undefined;
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
     const hasChildren = node.children.length > 0;
+    const hasContent = hasChildren || folderFeeds.length > 0;
 
     return (
       <div
@@ -567,16 +567,38 @@ export const Sidebar: React.FC = () => {
         {isExpanded && (
           <div
             className={cn(
-              'w-full max-w-full overflow-hidden space-y-0',
+              'relative w-full max-w-full overflow-hidden space-y-0',
               hasChildren && 'mt-1 border-t border-gray-300/80 pt-1 dark:border-gray-600/60'
             )}
           >
+            {hasContent && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 top-0 w-px bg-gray-300 dark:bg-gray-600"
+              />
+            )}
             {hasChildren && (
               <div className="space-y-0">
-                {node.children.map(child => renderFolder(child, depth + 1))}
+                {node.children.map(child => (
+                  <div key={child.folder.id} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-1/2 z-10 h-px w-3 -translate-y-1/2 bg-gray-300 dark:bg-gray-600"
+                    />
+                    {renderFolder(child, depth + 1)}
+                  </div>
+                ))}
               </div>
             )}
-            {folderFeeds.map(feed => renderFeedItem(feed, true))}
+            {folderFeeds.map(feed => (
+              <div key={feed.id} className="relative ml-3">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-3 top-1/2 z-10 h-px w-3 -translate-y-1/2 bg-gray-300 dark:bg-gray-600"
+                />
+                {renderFeedItem(feed, true)}
+              </div>
+            ))}
           </div>
         )}
       </div>
