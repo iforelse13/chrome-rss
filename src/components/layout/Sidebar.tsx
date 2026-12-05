@@ -15,7 +15,7 @@ import {
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 import { buildFolderTree, type FolderTreeNode } from '@/lib/utils/folder-tree';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
-import { showToast } from '@/lib/chrome/download-toast';
+import { showProgressToast, showToast } from '@/lib/chrome/download-toast';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
 import { FolderRenameDialog } from '@/components/feed/FolderRenameDialog';
@@ -247,10 +247,11 @@ export const Sidebar: React.FC = () => {
   };
 
   const handleRefreshFeed = (feedId: string) => {
-    showToast(t('toolbar.refreshStarted'));
+    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FEED', feedId },
       (response?: { success?: boolean; error?: string }) => {
+        dismissProgress();
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh feed:', chrome.runtime.lastError.message);
           showToast(t('toolbar.refreshFailed'));
@@ -268,10 +269,11 @@ export const Sidebar: React.FC = () => {
   };
 
   const handleRefreshFolder = (folderId: string) => {
-    showToast(t('toolbar.refreshStarted'));
+    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FOLDER_FEEDS', folderId },
       (response?: { success?: boolean; error?: string; updated?: number; failed?: number }) => {
+        dismissProgress();
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh folder feeds:', chrome.runtime.lastError.message);
           showToast(t('toolbar.refreshFailed'));
