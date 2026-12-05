@@ -53,7 +53,7 @@ function CountBadge({
   return (
     <span
       className={cn(
-        'flex-shrink-0 inline-flex items-center justify-center font-medium leading-none pt-px',
+        'flex-shrink-0 inline-flex items-center justify-center font-medium leading-none',
         circle
           ? compact
             ? 'h-[22px] w-[22px] rounded-full text-[11px]'
@@ -471,7 +471,7 @@ export const Sidebar: React.FC = () => {
           aria-pressed={!!feed.isPinned}
           className={cn(
             'absolute top-1/2 -translate-y-1/2 rounded-full border border-gray-300/80 bg-gray-200/80 p-0.5 transition-opacity dark:border-gray-600 dark:bg-gray-700/80',
-            indent ? 'left-3' : 'right-1',
+            indent ? 'left-2' : 'right-1',
             'hover:bg-gray-300 dark:hover:bg-gray-600 focus-visible:opacity-100',
             feed.isPinned
               ? 'opacity-100'
