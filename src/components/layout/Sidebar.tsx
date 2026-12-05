@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw } from 'lucide-react';
+import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw, Palette } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 import { Button } from '@/components/ui/Button';
@@ -22,12 +22,14 @@ import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
 import { FolderRenameDialog } from '@/components/feed/FolderRenameDialog';
 import { EditFeedDialog } from '@/components/feed/EditFeedDialog';
 import { MoveFeedsDialog } from '@/components/feed/MoveFeedsDialog';
+import { ColorPickerDialog } from '@/components/feed/ColorPickerDialog';
 import { FilterList } from '@/components/filter/FilterList';
+import { readableTextColor } from '@/lib/utils/color';
 
 type DragPayload =
   | { type: 'feed'; id: string; feedIds?: string[] }
   | { type: 'folder'; id: string };
-type SelectableItem = { key: string; feedIds: string[] };
+type SelectableItem = { key: string; feedIds: string[]; folderId?: string };
 
 /** 文件夹层级底色：父级最深，子级逐层变浅（最多三档，再深复用最后一档） */
 const FOLDER_DEPTH_TINTS = [
@@ -117,7 +119,14 @@ export const Sidebar: React.FC = () => {
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedFeedIds, setSelectedFeedIds] = useState<Set<string>>(() => new Set());
+  const [selectedFolderIds, setSelectedFolderIds] = useState<Set<string>>(() => new Set());
   const [showMoveFeeds, setShowMoveFeeds] = useState(false);
+  const [colorTarget, setColorTarget] = useState<{
+    feedIds?: string[];
+    folderIds?: string[];
+    title: string;
+    value?: string;
+  } | null>(null);
   const lastSelectionKeyRef = useRef<string | null>(null);
   const suppressClickRef = useRef(false);
   const droppedRef = useRef(false);
@@ -166,6 +175,7 @@ export const Sidebar: React.FC = () => {
         items.push({
           key: `folder:${node.folder.id}`,
           feedIds: folderFeedIds.get(node.folder.id) ?? [],
+          folderId: node.folder.id,
         });
         if (node.folder.isExpanded ?? true) {
           walk(node.children);
@@ -292,40 +302,44 @@ export const Sidebar: React.FC = () => {
 
   const clearFeedSelection = () => {
     setSelectedFeedIds(new Set());
+    setSelectedFolderIds(new Set());
     lastSelectionKeyRef.current = null;
   };
 
   const applySelectionClick = (
     event: React.MouseEvent,
     key: string,
-    feedIds: string[]
+    feedIds: string[],
+    folderIds: string[] = []
   ) => {
     const isToggle = event.ctrlKey || event.metaKey;
     const isRange = event.shiftKey;
+    const anchor = lastSelectionKeyRef.current;
+    const anchorItem = anchor ? selectableItems.find(item => item.key === anchor) : undefined;
+
+    let rangeItems: SelectableItem[] | null = null;
+    if (isRange && anchorItem) {
+      const anchorIndex = selectableItems.findIndex(item => item.key === anchor);
+      const currentIndex = selectableItems.findIndex(item => item.key === key);
+      if (anchorIndex >= 0 && currentIndex >= 0) {
+        const [start, end] = anchorIndex < currentIndex
+          ? [anchorIndex, currentIndex]
+          : [currentIndex, anchorIndex];
+        rangeItems = selectableItems.slice(start, end + 1);
+      }
+    }
 
     setSelectedFeedIds(prev => {
       const next = new Set(prev);
-      const anchor = lastSelectionKeyRef.current;
-
-      if (isRange && anchor) {
-        const anchorIndex = selectableItems.findIndex(item => item.key === anchor);
-        const currentIndex = selectableItems.findIndex(item => item.key === key);
-        if (anchorIndex >= 0 && currentIndex >= 0) {
-          const [start, end] = anchorIndex < currentIndex
-            ? [anchorIndex, currentIndex]
-            : [currentIndex, anchorIndex];
-          if (!isToggle) next.clear();
-          for (let i = start; i <= end; i += 1) {
-            selectableItems[i].feedIds.forEach(id => next.add(id));
-          }
-          return next;
-        }
+      if (rangeItems) {
+        if (!isToggle) next.clear();
+        rangeItems.forEach(item => item.feedIds.forEach(id => next.add(id)));
+        return next;
       }
 
       // 首次普通点击只负责定位锚点，不会进入多选；下一次 Ctrl 点击时
       // 把锚点本身也算进来，符合资源管理器的选择直觉。
-      if (isToggle && prev.size === 0 && anchor && anchor !== key) {
-        const anchorItem = selectableItems.find(item => item.key === anchor);
+      if (isToggle && prev.size === 0 && anchor && anchor !== key && anchorItem) {
         anchorItem?.feedIds.forEach(id => next.add(id));
       }
 
@@ -334,6 +348,28 @@ export const Sidebar: React.FC = () => {
       else feedIds.forEach(id => next.add(id));
       return next;
     });
+
+    setSelectedFolderIds(prev => {
+      const next = new Set(prev);
+      if (rangeItems) {
+        if (!isToggle) next.clear();
+        rangeItems.forEach(item => {
+          if (item.folderId) next.add(item.folderId);
+        });
+        return next;
+      }
+
+      if (isToggle && prev.size === 0 && anchor && anchor !== key && anchorItem?.folderId) {
+        next.add(anchorItem.folderId);
+      }
+      if (folderIds.length > 0) {
+        const allSelected = folderIds.every(id => next.has(id));
+        if (allSelected) folderIds.forEach(id => next.delete(id));
+        else folderIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
+
     lastSelectionKeyRef.current = key;
   };
 
@@ -360,7 +396,46 @@ export const Sidebar: React.FC = () => {
       handleFolderClick(folderId);
       return;
     }
-    applySelectionClick(event, key, feedIds);
+    applySelectionClick(event, key, feedIds, [folderId]);
+  };
+
+  const openFeedColor = (feed: Feed) => {
+    setColorTarget({
+      feedIds: [feed.id],
+      title: t('sidebar.setColorForFeed', { name: feed.title }),
+      value: feed.color,
+    });
+  };
+
+  const openFolderColor = (folder: FolderType) => {
+    setColorTarget({
+      folderIds: [folder.id],
+      title: t('sidebar.setColorForFolder', { name: folder.name }),
+      value: folder.color,
+    });
+  };
+
+  const openSelectionColor = () => {
+    setColorTarget({
+      feedIds: Array.from(selectedFeedIds),
+      folderIds: Array.from(selectedFolderIds),
+      title: t('sidebar.setColorForSelection', {
+        count: selectedFeedIds.size + selectedFolderIds.size,
+      }),
+    });
+  };
+
+  const applyColor = async (color?: string) => {
+    if (!colorTarget) return;
+    for (const feedId of colorTarget.feedIds ?? []) {
+      await db.feeds.update(feedId, { color, updatedAt: Date.now() });
+    }
+    for (const folderId of colorTarget.folderIds ?? []) {
+      await db.folders.update(folderId, { color, updatedAt: Date.now() });
+    }
+    setColorTarget(null);
+    await loadFeeds();
+    await loadFolders();
   };
 
   const handleRefreshSelected = () => {
@@ -670,6 +745,11 @@ export const Sidebar: React.FC = () => {
           onClick: () => setEditingFeed(feed),
         },
         {
+          label: t('sidebar.setColor'),
+          icon: <Palette className="w-4 h-4" />,
+          onClick: () => openFeedColor(feed),
+        },
+        {
           label: t('sidebar.deleteFeed'),
           icon: <Trash2 className="w-4 h-4" />,
           onClick: () => handleDeleteFeed(feed.id),
@@ -684,6 +764,11 @@ export const Sidebar: React.FC = () => {
           onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
           onDragEnd={handleDragEnd}
           onDrop={e => e.preventDefault()}
+          style={
+            feed.color
+              ? { backgroundColor: feed.color, color: readableTextColor(feed.color) }
+              : undefined
+          }
           onMouseDown={event => {
             if (event.shiftKey || event.ctrlKey || event.metaKey) {
               suppressClickRef.current = true;
@@ -786,8 +871,9 @@ export const Sidebar: React.FC = () => {
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
     const folderFeedIdsForNode = folderFeedIds.get(folder.id) ?? [];
     const isFolderMultiSelected =
-      folderFeedIdsForNode.length > 0 &&
-      folderFeedIdsForNode.every(feedId => selectedFeedIds.has(feedId));
+      selectedFolderIds.has(folder.id) ||
+      (folderFeedIdsForNode.length > 0 &&
+        folderFeedIdsForNode.every(feedId => selectedFeedIds.has(feedId)));
     const childItems: Array<
       | { type: 'folder'; node: FolderTreeNode }
       | { type: 'feed'; feed: Feed }
@@ -819,6 +905,11 @@ export const Sidebar: React.FC = () => {
               },
             },
             {
+              label: t('sidebar.setColor'),
+              icon: <Palette className="w-4 h-4" />,
+              onClick: () => openFolderColor(folder),
+            },
+            {
               label: t('sidebar.rename'),
               icon: <Folder className="w-4 h-4" />,
               onClick: () => setRenameFolder(folder),
@@ -838,6 +929,11 @@ export const Sidebar: React.FC = () => {
             onDragLeave={handleDragLeave}
             onDrop={e => handleDrop(e, { type: 'folder', id: folder.id })}
             onDragEnd={() => dragging?.type === 'folder' && setDragging(null)}
+            style={
+              folder.color
+                ? { backgroundColor: folder.color, color: readableTextColor(folder.color) }
+                : undefined
+            }
             className={cn(
               // 文件夹是分组容器，用更深的底色 + 加粗与订阅源区分开
               'flex w-full max-w-full min-w-0 overflow-hidden items-center gap-1 rounded-md text-sm font-semibold transition-colors',
@@ -1063,10 +1159,12 @@ export const Sidebar: React.FC = () => {
         </div>
         </div>
 
-        {selectedFeedIds.size > 1 && (
+        {selectedFeedIds.size + selectedFolderIds.size > 1 && (
           <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
             <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
-              {t('sidebar.selectedCount', { count: selectedFeedIds.size })}
+              {t('sidebar.selectedCount', {
+                count: selectedFeedIds.size + selectedFolderIds.size,
+              })}
             </span>
             <div className="ml-auto flex items-center gap-1">
               <Button
@@ -1078,6 +1176,16 @@ export const Sidebar: React.FC = () => {
               >
                 <RefreshCw className="mr-1 h-3.5 w-3.5" />
                 {t('sidebar.refreshSelected')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="px-2 text-xs"
+                onClick={openSelectionColor}
+                title={t('sidebar.setColor')}
+              >
+                <Palette className="mr-1 h-3.5 w-3.5" />
+                {t('sidebar.setColor')}
               </Button>
               <Button
                 variant="ghost"
@@ -1148,6 +1256,13 @@ export const Sidebar: React.FC = () => {
             clearFeedSelection();
             loadFeeds();
           }}
+        />
+        <ColorPickerDialog
+          open={!!colorTarget}
+          onOpenChange={open => !open && setColorTarget(null)}
+          title={colorTarget?.title ?? t('sidebar.setColor')}
+          value={colorTarget?.value}
+          onSelect={color => void applyColor(color)}
         />
 
         {/* Filter Rules Dialog */}

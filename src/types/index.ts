@@ -21,6 +21,8 @@ export interface Feed {
   lastModified?: string;
   /** 是否在侧栏置顶显示 */
   isPinned?: boolean;
+  /** 侧栏条目的自定义底色 */
+  color?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -231,6 +233,8 @@ export interface Folder {
   parentId?: string;
   order: number;
   isExpanded: boolean;
+  /** 侧栏条目的自定义底色 */
+  color?: string;
   createdAt: number;
   updatedAt: number;
 }
