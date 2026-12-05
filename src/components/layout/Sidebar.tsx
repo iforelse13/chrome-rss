@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail } from 'lucide-react';
+import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 import { useAppStore } from '@/store';
@@ -245,6 +245,23 @@ export const Sidebar: React.FC = () => {
     });
   };
 
+  const handleRefreshFeed = (feedId: string) => {
+    chrome.runtime?.sendMessage(
+      { type: 'UPDATE_FEED', feedId },
+      (response?: { success?: boolean; error?: string }) => {
+        if (chrome.runtime.lastError) {
+          console.error('Failed to refresh feed:', chrome.runtime.lastError.message);
+          return;
+        }
+        if (response && !response.success) {
+          console.error('Failed to refresh feed:', response.error);
+          return;
+        }
+        loadFeeds();
+      }
+    );
+  };
+
   const handleDragStart = (e: React.DragEvent, payload: DragPayload) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('application/json', JSON.stringify(payload));
@@ -419,6 +436,11 @@ export const Sidebar: React.FC = () => {
     <ContextMenu
       key={feed.id}
       items={[
+        {
+          label: t('sidebar.refreshFeed'),
+          icon: <RefreshCw className="w-4 h-4" />,
+          onClick: () => handleRefreshFeed(feed.id),
+        },
         {
           label: t('sidebar.edit'),
           icon: <Pencil className="w-4 h-4" />,

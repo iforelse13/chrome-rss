@@ -320,6 +320,8 @@ async function updateSingleFeed(feedId: string) {
 
   const result = await feedFetcher.updateFeedArticles(feed);
   await updateUnreadBadge();
+  // 页面本身不一定是发起刷新的入口，统一广播一次让文章列表重新加载
+  await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
   return result;
 }
 
