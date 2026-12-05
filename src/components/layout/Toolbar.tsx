@@ -10,7 +10,7 @@ import { showProgressToast, showToast } from '@/lib/chrome/download-toast';
 
 export const Toolbar: React.FC = () => {
   const { t } = useTranslation();
-  const { uiState, setUIState, loadFeeds, loadFolders } = useAppStore();
+  const { uiState, setUIState, feeds, loadFeeds, loadFolders } = useAppStore();
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showStorageDialog, setShowStorageDialog] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -18,7 +18,9 @@ export const Toolbar: React.FC = () => {
   const handleRefresh = () => {
     if (refreshing) return;
     setRefreshing(true);
-    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+    const dismissProgress = showProgressToast(
+      t('toolbar.refreshProgress', { current: 0, total: feeds.length })
+    );
     chrome.runtime?.sendMessage({ type: 'UPDATE_ALL_FEEDS', force: true }, (response?: { success?: boolean; error?: string; failedTitles?: string[] }) => {
       dismissProgress();
       setRefreshing(false);

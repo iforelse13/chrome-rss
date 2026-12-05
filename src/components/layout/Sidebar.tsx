@@ -365,7 +365,9 @@ export const Sidebar: React.FC = () => {
 
   const handleRefreshSelected = () => {
     if (selectedFeedIds.size === 0) return;
-    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+    const dismissProgress = showProgressToast(
+      t('toolbar.refreshProgress', { current: 0, total: selectedFeedIds.size })
+    );
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FEEDS', feedIds: Array.from(selectedFeedIds) },
       (response?: { success?: boolean; error?: string; failedTitles?: string[] }) => {
@@ -402,7 +404,9 @@ export const Sidebar: React.FC = () => {
   };
 
   const handleRefreshFeed = (feedId: string, feedTitle: string) => {
-    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+    const dismissProgress = showProgressToast(
+      t('toolbar.refreshProgress', { current: 0, total: 1 })
+    );
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FEED', feedId },
       (response?: { success?: boolean; error?: string }) => {
@@ -423,8 +427,10 @@ export const Sidebar: React.FC = () => {
     );
   };
 
-  const handleRefreshFolder = (folderId: string, folderName: string) => {
-    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+  const handleRefreshFolder = (folderId: string, folderName: string, totalFeeds: number) => {
+    const dismissProgress = showProgressToast(
+      t('toolbar.refreshProgress', { current: 0, total: totalFeeds })
+    );
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FOLDER_FEEDS', folderId },
       (response?: {
@@ -696,7 +702,7 @@ export const Sidebar: React.FC = () => {
           }}
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
-            'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-1 text-xs transition-colors',
+            'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md min-h-[30px] py-1 text-xs transition-colors',
             indent ? 'pl-8 pr-3' : 'px-3 pr-8',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -801,7 +807,7 @@ export const Sidebar: React.FC = () => {
             {
               label: t('sidebar.refreshFolderFeeds'),
               icon: <RefreshCw className="w-4 h-4" />,
-              onClick: () => handleRefreshFolder(folder.id, folder.name),
+              onClick: () => handleRefreshFolder(folder.id, folder.name, folderFeedIdsForNode.length),
             },
             {
               label: t('sidebar.addSubfolder'),
@@ -877,7 +883,7 @@ export const Sidebar: React.FC = () => {
                 }
                 handleFolderClickWithSelection(event, folder.id, folderFeedIdsForNode);
               }}
-              className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-1.5 text-left"
+              className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-1.5 min-h-9 text-left"
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
@@ -892,8 +898,8 @@ export const Sidebar: React.FC = () => {
           <div className="relative w-full max-w-full overflow-hidden space-y-0">
             {childItems.map((item, index) => {
               const isLast = index === childItems.length - 1;
-              // 文件夹行高 36px、订阅源行高 28px；分支要落在各自行的垂直中心
-              const rowMid = item.type === 'folder' ? 18 : 14;
+              // 文件夹行高 36px、订阅源行高 30px；分支要落在各自行的垂直中心
+              const rowMid = item.type === 'folder' ? 18 : 15;
               const previousItem = index > 0 ? childItems[index - 1] : null;
               // 同级兄弟之间用 4px 的小间隔；进入/退出文件夹组（不同级）保留 8px
               const itemPad =

@@ -1042,8 +1042,11 @@ const Options: React.FC = () => {
               {saveError && (
                 <p className="mb-3 text-sm text-red-600 dark:text-red-400">{saveError}</p>
               )}
-              <div className="flex justify-end">
-                <Button onClick={handleSave} className="w-full sm:w-auto sm:min-w-40">
+              <div className="flex justify-center">
+                <Button
+                  onClick={handleSave}
+                  className="w-full text-base font-bold sm:w-auto sm:min-w-[14rem]"
+                >
                   {saved ? t('common.saved') : t('common.save')}
                 </Button>
               </div>

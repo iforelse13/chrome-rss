@@ -25,7 +25,7 @@ import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articl
 
 export const ArticleList: React.FC = () => {
   const { t } = useTranslation();
-  const { uiState, setUIState, feeds, updateFeedLocal, loadFeeds, settings } = useAppStore();
+  const { uiState, setUIState, feeds, folders, updateFeedLocal, loadFeeds, settings } = useAppStore();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(false);
   const [bulkProcessing, setBulkProcessing] = useState(false);
@@ -78,6 +78,23 @@ export const ArticleList: React.FC = () => {
   }, []);
 
   const articleMap = useMemo(() => new Map(articles.map(a => [a.id, a])), [articles]);
+
+  const selectedFolderFeedCount = useMemo(() => {
+    const folderId = uiState.selectedFolderId;
+    if (!folderId) return 0;
+    const folderIds = new Set<string>([folderId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const folder of folders) {
+        if (folder.parentId && folderIds.has(folder.parentId) && !folderIds.has(folder.id)) {
+          folderIds.add(folder.id);
+          grew = true;
+        }
+      }
+    }
+    return feeds.filter(feed => !!feed.folderId && folderIds.has(feed.folderId)).length;
+  }, [uiState.selectedFolderId, folders, feeds]);
 
 
   useEffect(() => {
@@ -324,7 +341,10 @@ export const ArticleList: React.FC = () => {
     if ((!feedId && !folderId) || refreshingTarget) return;
 
     setRefreshingTarget(true);
-    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+    const total = feedId ? 1 : selectedFolderFeedCount;
+    const dismissProgress = showProgressToast(
+      t('toolbar.refreshProgress', { current: 0, total })
+    );
     const message = feedId
       ? { type: 'UPDATE_FEED', feedId }
       : { type: 'UPDATE_FOLDER_FEEDS', folderId };
