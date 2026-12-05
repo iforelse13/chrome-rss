@@ -117,6 +117,9 @@
   },
   "toolbar": {
     "refresh": "刷新",
+    "refreshStarted": "正在刷新订阅源...",
+    "refreshCompleted": "刷新完成",
+    "refreshFailed": "刷新失败",
     "searchPlaceholder": "搜索文章",
     "showUnread": "显示未读",
     "showAll": "显示所有",

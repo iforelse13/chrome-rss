@@ -18,6 +18,7 @@ import { cn, formatRelativeTime, stripHtml, truncateText } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ArticleContextMenu } from './ArticleContextMenu';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { showToast } from '@/lib/chrome/download-toast';
 import { shouldAutoMarkRead } from '@/lib/utils/auto-read';
 import { pickTorrentUrl } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
@@ -323,6 +324,7 @@ export const ArticleList: React.FC = () => {
     if ((!feedId && !folderId) || refreshingTarget) return;
 
     setRefreshingTarget(true);
+    showToast(t('toolbar.refreshStarted'));
     const message = feedId
       ? { type: 'UPDATE_FEED', feedId }
       : { type: 'UPDATE_FOLDER_FEEDS', folderId };
@@ -333,12 +335,15 @@ export const ArticleList: React.FC = () => {
         setRefreshingTarget(false);
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh selection:', chrome.runtime.lastError.message);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
         if (response && !response.success) {
           console.error('Failed to refresh selection:', response.error);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
+        showToast(t('toolbar.refreshCompleted'));
         loadFeeds();
       }
     );

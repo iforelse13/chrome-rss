@@ -95,6 +95,35 @@ export function formatFileSize(bytes: number | undefined): string | undefined {
  */
 export function downloadTorrent(url: string, title: string): void {
   const filename = `${sanitizeTorrentFilename(title)}.torrent`;
+
+  // 有 downloads 权限时用浏览器下载 API，能拿到完成/失败状态；
+  // 页面里没有该 API（例如测试环境）则退回 <a download>。
+  if (typeof chrome !== 'undefined' && chrome.downloads?.download) {
+    chrome.downloads.download(
+      { url, filename, saveAs: false },
+      downloadId => {
+        if (chrome.runtime.lastError || downloadId === undefined) {
+          showDownloadToast('下载失败');
+          return;
+        }
+
+        showDownloadToast(`已开始下载：${filename}`);
+        const onChanged = (delta: chrome.downloads.DownloadDelta) => {
+          if (delta.id !== downloadId || !delta.state) return;
+          if (delta.state.current === 'complete') {
+            showDownloadToast(`下载完成：${filename}`);
+            chrome.downloads.onChanged.removeListener(onChanged);
+          } else if (delta.state.current === 'interrupted') {
+            showDownloadToast(`下载失败：${filename}`);
+            chrome.downloads.onChanged.removeListener(onChanged);
+          }
+        };
+        chrome.downloads.onChanged.addListener(onChanged);
+      }
+    );
+    return;
+  }
+
   const link = document.createElement('a');
   link.href = url;
   // download 属性在跨域时会失效，但服务端的 attachment 头仍然生效
@@ -104,8 +133,7 @@ export function downloadTorrent(url: string, title: string): void {
   link.click();
   link.remove();
 
-  // 下载由浏览器接管，页面拿不到完成事件，这里立即给出「已开始」的反馈，
-  // 避免用户反复点击确认到底有没有触发
+  // 没有 downloads API 时页面拿不到完成事件，只能立即给出「已开始」的反馈
   showDownloadToast(`已开始下载：${filename}`);
 }
 

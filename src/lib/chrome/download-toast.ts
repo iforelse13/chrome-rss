@@ -29,7 +29,7 @@ export function resetDownloadToastState(): void {
  * @param message 展示文案，例如「已开始下载：xxx.torrent」
  * @param durationMs 自动消失时间，默认 2 秒
  */
-export function showDownloadToast(message: string, durationMs = DEFAULT_DURATION_MS): void {
+export function showToast(message: string, durationMs = DEFAULT_DURATION_MS): void {
   if (!message) return;
   if (typeof document === 'undefined') return;
 
@@ -66,4 +66,9 @@ export function showDownloadToast(message: string, durationMs = DEFAULT_DURATION
     toast.remove();
     hideTimer = null;
   }, durationMs);
+}
+
+/** 下载场景的语义化别名 */
+export function showDownloadToast(message: string, durationMs = DEFAULT_DURATION_MS): void {
+  showToast(message, durationMs);
 }

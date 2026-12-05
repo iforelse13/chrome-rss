@@ -117,6 +117,9 @@
   },
   "toolbar": {
     "refresh": "Refresh",
+    "refreshStarted": "Refreshing feeds...",
+    "refreshCompleted": "Refresh complete",
+    "refreshFailed": "Refresh failed",
     "searchPlaceholder": "Search articles",
     "showUnread": "Show Unread",
     "showAll": "Show All",

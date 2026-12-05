@@ -15,6 +15,7 @@ import {
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 import { buildFolderTree, type FolderTreeNode } from '@/lib/utils/folder-tree';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
+import { showToast } from '@/lib/chrome/download-toast';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
 import { FolderRenameDialog } from '@/components/feed/FolderRenameDialog';
@@ -246,34 +247,42 @@ export const Sidebar: React.FC = () => {
   };
 
   const handleRefreshFeed = (feedId: string) => {
+    showToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FEED', feedId },
       (response?: { success?: boolean; error?: string }) => {
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh feed:', chrome.runtime.lastError.message);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
         if (response && !response.success) {
           console.error('Failed to refresh feed:', response.error);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
+        showToast(t('toolbar.refreshCompleted'));
         loadFeeds();
       }
     );
   };
 
   const handleRefreshFolder = (folderId: string) => {
+    showToast(t('toolbar.refreshStarted'));
     chrome.runtime?.sendMessage(
       { type: 'UPDATE_FOLDER_FEEDS', folderId },
       (response?: { success?: boolean; error?: string; updated?: number; failed?: number }) => {
         if (chrome.runtime.lastError) {
           console.error('Failed to refresh folder feeds:', chrome.runtime.lastError.message);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
         if (response && !response.success) {
           console.error('Failed to refresh folder feeds:', response.error);
+          showToast(t('toolbar.refreshFailed'));
           return;
         }
+        showToast(t('toolbar.refreshCompleted'));
         loadFeeds();
       }
     );
@@ -748,7 +757,7 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-        <div className="w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:theme(colors.gray.300)_transparent] dark:[scrollbar-color:theme(colors.gray.700)_transparent]">
+        <div className="w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="w-full overflow-x-hidden space-y-3 p-2">
           <div className="w-full max-w-full rounded-lg bg-white/80 dark:bg-gray-800/80 p-1.5 space-y-0.5 shadow-sm">
             <button
