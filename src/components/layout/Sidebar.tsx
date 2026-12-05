@@ -38,23 +38,33 @@ function CountBadge({
   tone = 'primary',
   square = false,
   compact = false,
+  circle = false,
+  large = false,
 }: {
   count: number;
   tone?: 'primary' | 'starred';
   square?: boolean;
   compact?: boolean;
+  circle?: boolean;
+  large?: boolean;
 }) {
   if (count <= 0) return null;
 
   return (
     <span
       className={cn(
-        'flex-shrink-0 inline-flex items-center justify-center font-medium rounded',
-        square
+        'flex-shrink-0 inline-flex items-center justify-center font-medium',
+        circle
           ? compact
-            ? 'h-5 w-5 px-0 text-[11px]'
-            : 'h-6 w-6 px-0 text-[12px]'
-          : 'min-w-[22px] px-1.5 text-[11px]',
+            ? 'h-5 w-5 rounded-full text-[11px]'
+            : 'h-6 w-6 rounded-full text-[12px]'
+          : square
+            ? compact
+              ? 'h-5 w-5 rounded text-[11px]'
+              : 'h-6 w-6 rounded text-[12px]'
+            : large
+              ? 'h-6 min-w-[28px] rounded px-2 text-[12px]'
+              : 'min-w-[22px] rounded px-1.5 text-[11px]',
         tone === 'primary'
           ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-200'
           : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200'
@@ -445,7 +455,7 @@ export const Sidebar: React.FC = () => {
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          <CountBadge count={feed.unreadCount ?? 0} square compact />
+          <CountBadge count={feed.unreadCount ?? 0} circle compact />
         </button>
         <button
           type="button"
@@ -457,7 +467,7 @@ export const Sidebar: React.FC = () => {
           aria-label={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
           aria-pressed={!!feed.isPinned}
           className={cn(
-            'absolute top-1/2 -translate-y-1/2 rounded border border-gray-300/80 bg-gray-200/80 p-1 transition-opacity dark:border-gray-600 dark:bg-gray-700/80',
+            'absolute top-1/2 -translate-y-1/2 rounded-full border border-gray-300/80 bg-gray-200/80 p-1 transition-opacity dark:border-gray-600 dark:bg-gray-700/80',
             indent ? 'left-1.5' : 'right-1',
             'hover:bg-gray-300 dark:hover:bg-gray-600 focus-visible:opacity-100',
             feed.isPinned
@@ -719,7 +729,7 @@ export const Sidebar: React.FC = () => {
             >
               <Mail className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myUnread')}</span>
-              <CountBadge count={totalUnread} />
+              <CountBadge count={totalUnread} large />
             </button>
 
             <button
@@ -734,7 +744,7 @@ export const Sidebar: React.FC = () => {
             >
               <Star className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myStarred')}</span>
-              <CountBadge count={starredCount} tone="starred" />
+              <CountBadge count={starredCount} tone="starred" large />
             </button>
 
             <button
