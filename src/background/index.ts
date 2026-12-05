@@ -211,6 +211,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === 'UPDATE_FEEDS') {
+    updateFeedsByIds(message.feedIds ?? [])
+      .then(result => sendResponse(result))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+    return true;
+  }
+
   if (message.type === 'UPDATE_ALL_FEEDS') {
     updateAllFeeds(message.force)
       .then(result => sendResponse({ success: true, ...result }))
@@ -372,6 +379,44 @@ async function updateFolderFeeds(folderId: string) {
   const feeds = (await db.feeds.toArray()).filter(
     feed => !!feed.folderId && folderIds.has(feed.folderId)
   );
+
+  let updated = 0;
+  let failed = 0;
+  let completed = 0;
+  const failedTitles: string[] = [];
+  for (const feed of feeds) {
+    let feedFailed = false;
+    try {
+      const result = await feedFetcher.updateFeedArticles(feed);
+      if (result.success) updated++;
+      else {
+        failed++;
+        failedTitles.push(feed.title);
+        feedFailed = true;
+      }
+    } catch {
+      failed++;
+      failedTitles.push(feed.title);
+      feedFailed = true;
+    } finally {
+      completed += 1;
+      await sendRefreshProgress({
+        current: completed,
+        total: feeds.length,
+        failedTitle: feedFailed ? feed.title : undefined,
+      });
+    }
+  }
+
+  await updateUnreadBadge();
+  await chrome.runtime.sendMessage({ type: 'FEEDS_UPDATED' }).catch(() => {});
+  return { success: failed === 0, updated, failed, failedTitles };
+}
+
+/** 刷新多选的一批订阅源，供侧栏多选操作使用 */
+async function updateFeedsByIds(feedIds: string[]) {
+  const wanted = new Set(feedIds);
+  const feeds = (await db.feeds.toArray()).filter(feed => wanted.has(feed.id));
 
   let updated = 0;
   let failed = 0;

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@/components/ui/ContextMenu';
+import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import type { Feed, Folder as FolderType } from '@/types';
@@ -20,6 +21,7 @@ import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
 import { FolderRenameDialog } from '@/components/feed/FolderRenameDialog';
 import { EditFeedDialog } from '@/components/feed/EditFeedDialog';
+import { MoveFeedsDialog } from '@/components/feed/MoveFeedsDialog';
 import { FilterList } from '@/components/filter/FilterList';
 
 type DragPayload = { type: 'feed'; id: string } | { type: 'folder'; id: string };
@@ -111,6 +113,9 @@ export const Sidebar: React.FC = () => {
   const [renameFolder, setRenameFolder] = useState<FolderType | null>(null);
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedFeedIds, setSelectedFeedIds] = useState<Set<string>>(() => new Set());
+  const [showMoveFeeds, setShowMoveFeeds] = useState(false);
+  const lastFeedClickRef = useRef<string | null>(null);
   const droppedRef = useRef(false);
 
   const rootFeeds = useMemo(
@@ -135,6 +140,23 @@ export const Sidebar: React.FC = () => {
     }
     return map;
   }, [feeds]);
+
+  // 当前展开状态下，侧栏里实际渲染的订阅源顺序；Shift 连选按这个顺序取区间
+  const flattenedFeedIds = useMemo(() => {
+    const ids: string[] = [];
+    const walk = (nodes: FolderTreeNode[]) => {
+      for (const node of nodes) {
+        if (!(node.folder.isExpanded ?? true)) continue;
+        walk(node.children);
+        for (const feed of orderedFeedsByFolder.get(node.folder.id) ?? []) {
+          ids.push(feed.id);
+        }
+      }
+    };
+    walk(folderTree);
+    for (const feed of rootFeeds) ids.push(feed.id);
+    return ids;
+  }, [folderTree, orderedFeedsByFolder, rootFeeds]);
 
   useEffect(() => {
     setOrderedFolders(folders);
@@ -244,6 +266,86 @@ export const Sidebar: React.FC = () => {
       filterBy: 'all' as any,
       specialView: 'digest',
     });
+  };
+
+  const clearFeedSelection = () => {
+    setSelectedFeedIds(new Set());
+    lastFeedClickRef.current = null;
+  };
+
+  const handleFeedClickWithSelection = (event: React.MouseEvent, feedId: string) => {
+    const isToggle = event.ctrlKey || event.metaKey;
+    const isRange = event.shiftKey;
+
+    // 普通点击保持原来的「打开订阅源」行为
+    if (!isToggle && !isRange) {
+      clearFeedSelection();
+      lastFeedClickRef.current = feedId;
+      handleFeedClick(feedId);
+      return;
+    }
+
+    event.preventDefault();
+    setSelectedFeedIds(prev => {
+      const next = new Set(prev);
+      const anchor = lastFeedClickRef.current;
+
+      if (isRange && anchor) {
+        const anchorIndex = flattenedFeedIds.indexOf(anchor);
+        const currentIndex = flattenedFeedIds.indexOf(feedId);
+        if (anchorIndex >= 0 && currentIndex >= 0) {
+          const [start, end] = anchorIndex < currentIndex
+            ? [anchorIndex, currentIndex]
+            : [currentIndex, anchorIndex];
+          if (!isToggle) next.clear();
+          for (let i = start; i <= end; i += 1) next.add(flattenedFeedIds[i]);
+          return next;
+        }
+      }
+
+      if (next.has(feedId)) next.delete(feedId);
+      else next.add(feedId);
+      return next;
+    });
+    lastFeedClickRef.current = feedId;
+  };
+
+  const handleRefreshSelected = () => {
+    if (selectedFeedIds.size === 0) return;
+    const dismissProgress = showProgressToast(t('toolbar.refreshStarted'));
+    chrome.runtime?.sendMessage(
+      { type: 'UPDATE_FEEDS', feedIds: Array.from(selectedFeedIds) },
+      (response?: { success?: boolean; error?: string; failedTitles?: string[] }) => {
+        dismissProgress();
+        if (chrome.runtime.lastError) {
+          console.error('Failed to refresh selected feeds:', chrome.runtime.lastError.message);
+          showToast(t('toolbar.refreshFailed'));
+          return;
+        }
+        if (response && !response.success) {
+          console.error('Failed to refresh selected feeds:', response.error);
+          showToast(t('toolbar.refreshFailed'));
+          return;
+        }
+        if (response?.failedTitles?.length) {
+          showToast(`${t('toolbar.refreshFailed')}：${response.failedTitles.join('、')}`);
+        } else {
+          showToast(t('toolbar.refreshCompleted'));
+        }
+        loadFeeds();
+      }
+    );
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedFeedIds.size === 0) return;
+    if (!confirm(t('sidebar.confirmDeleteFeeds', { count: selectedFeedIds.size }))) return;
+
+    for (const feedId of Array.from(selectedFeedIds)) {
+      await deleteFeed(feedId);
+    }
+    clearFeedSelection();
+    await loadFeeds();
   };
 
   const handleRefreshFeed = (feedId: string, feedTitle: string) => {
@@ -499,7 +601,7 @@ export const Sidebar: React.FC = () => {
           onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
           onDragEnd={handleDragEnd}
           onDrop={e => e.preventDefault()}
-          onClick={() => handleFeedClick(feed.id)}
+          onClick={event => handleFeedClickWithSelection(event, feed.id)}
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-1 text-xs transition-colors',
@@ -507,6 +609,7 @@ export const Sidebar: React.FC = () => {
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
               : 'bg-gray-200/80 text-gray-700 hover:bg-gray-300/70 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
+            selectedFeedIds.has(feed.id) && 'ring-1 ring-primary-400 bg-primary-50/70 dark:bg-primary-900/30',
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
@@ -842,6 +945,54 @@ export const Sidebar: React.FC = () => {
         </div>
         </div>
 
+        {selectedFeedIds.size > 0 && (
+          <div className="flex items-center gap-2 border-t border-gray-200 p-2 dark:border-gray-800">
+            <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+              {t('sidebar.selectedCount', { count: selectedFeedIds.size })}
+            </span>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="px-2 text-xs"
+                onClick={handleRefreshSelected}
+                title={t('sidebar.refreshSelected')}
+              >
+                <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                {t('sidebar.refreshSelected')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="px-2 text-xs"
+                onClick={() => setShowMoveFeeds(true)}
+                title={t('sidebar.moveSelected')}
+              >
+                <Folder className="mr-1 h-3.5 w-3.5" />
+                {t('sidebar.moveSelected')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="px-2 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                onClick={handleDeleteSelected}
+                title={t('sidebar.deleteSelected')}
+              >
+                <Trash2 className="mr-1 h-3.5 w-3.5" />
+                {t('sidebar.deleteSelected')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="px-2 text-xs text-gray-500"
+                onClick={clearFeedSelection}
+              >
+                {t('sidebar.clearSelection')}
+              </Button>
+            </div>
+          </div>
+        )}
+
         <AddFolderDialog
           open={showAddFolder}
           onOpenChange={open => {
@@ -868,6 +1019,15 @@ export const Sidebar: React.FC = () => {
           feed={editingFeed}
           onSaved={() => {
             setEditingFeed(null);
+            loadFeeds();
+          }}
+        />
+        <MoveFeedsDialog
+          open={showMoveFeeds}
+          onOpenChange={setShowMoveFeeds}
+          feedIds={Array.from(selectedFeedIds)}
+          onMoved={() => {
+            clearFeedSelection();
             loadFeeds();
           }}
         />

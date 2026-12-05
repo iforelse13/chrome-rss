@@ -101,6 +101,12 @@
     "uncategorized": "未分类",
     "edit": "更改",
     "refreshFeed": "刷新此订阅源",
+    "selectedCount": "已选 {{count}} 项",
+    "refreshSelected": "刷新",
+    "moveSelected": "移动",
+    "deleteSelected": "删除",
+    "clearSelection": "取消选择",
+    "confirmDeleteFeeds": "确定删除选中的 {{count}} 个订阅源吗？删除后无法恢复，相关文章也会被删除。",
     "deleteFeed": "删除订阅源",
     "rename": "重命名",
     "deleteFolder": "删除文件夹",
@@ -311,6 +317,15 @@
     "importanceHigh": "重要",
     "importanceMedium": "推荐",
     "importanceLow": "一般"
+  },
+  "moveFeeds": {
+    "title": "移动订阅源",
+    "description": "将选中的 {{count}} 个订阅源移动到指定文件夹。",
+    "destination": "目标文件夹",
+    "root": "无（放在最外层）",
+    "move": "移动",
+    "moving": "移动中...",
+    "failed": "移动失败，请稍后重试"
   },
   "filter": {
     "openInNewTab": "在新标签页打开",

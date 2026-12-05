@@ -101,6 +101,12 @@
     "uncategorized": "Uncategorized",
     "edit": "Edit",
     "refreshFeed": "Refresh this feed",
+    "selectedCount": "{{count}} selected",
+    "refreshSelected": "Refresh",
+    "moveSelected": "Move",
+    "deleteSelected": "Delete",
+    "clearSelection": "Clear",
+    "confirmDeleteFeeds": "Delete the {{count}} selected feeds? This cannot be undone and related articles will also be deleted.",
     "deleteFeed": "Delete feed",
     "rename": "Rename",
     "deleteFolder": "Delete folder",
@@ -311,6 +317,15 @@
     "importanceHigh": "Important",
     "importanceMedium": "Recommended",
     "importanceLow": "Normal"
+  },
+  "moveFeeds": {
+    "title": "Move feeds",
+    "description": "Move the {{count}} selected feeds to a folder.",
+    "destination": "Destination folder",
+    "root": "None (root level)",
+    "move": "Move",
+    "moving": "Moving...",
+    "failed": "Move failed, please try again later"
   },
   "filter": {
     "openInNewTab": "Open in new tab",
