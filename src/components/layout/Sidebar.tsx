@@ -37,18 +37,24 @@ function CountBadge({
   count,
   tone = 'primary',
   square = false,
+  compact = false,
 }: {
   count: number;
   tone?: 'primary' | 'starred';
   square?: boolean;
+  compact?: boolean;
 }) {
   if (count <= 0) return null;
 
   return (
     <span
       className={cn(
-        'flex-shrink-0 inline-flex items-center justify-center text-[11px] font-medium rounded',
-        square ? 'h-6 w-6 px-0' : 'min-w-[22px] px-1.5',
+        'flex-shrink-0 inline-flex items-center justify-center font-medium rounded',
+        square
+          ? compact
+            ? 'h-5 w-5 px-0 text-[10px]'
+            : 'h-6 w-6 px-0 text-[11px]'
+          : 'min-w-[22px] px-1.5 text-[11px]',
         tone === 'primary'
           ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-200'
           : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200'
@@ -425,26 +431,21 @@ export const Sidebar: React.FC = () => {
           onClick={() => handleFeedClick(feed.id)}
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
-            'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
-            indent && 'pl-8',
+            'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-1 text-xs transition-colors',
+            indent ? 'pl-8 pr-3' : 'px-3 pr-8',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
               : 'bg-gray-200/80 text-gray-700 hover:bg-gray-300/70 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
-          {indent && (
-            <span className="absolute left-1.5 top-1/2 -translate-y-1/2">
-              <CountBadge count={feed.unreadCount ?? 0} />
-            </span>
-          )}
           {feed.favicon ? (
             <img src={feed.favicon} alt="" className="w-4 h-4 flex-shrink-0" />
           ) : (
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          {!indent && <CountBadge count={feed.unreadCount ?? 0} />}
+          <CountBadge count={feed.unreadCount ?? 0} square compact />
         </button>
         <button
           type="button"
@@ -456,7 +457,8 @@ export const Sidebar: React.FC = () => {
           aria-label={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
           aria-pressed={!!feed.isPinned}
           className={cn(
-            'absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded transition-opacity',
+            'absolute top-1/2 -translate-y-1/2 p-1 rounded transition-opacity',
+            indent ? 'left-1.5' : 'right-1',
             'hover:bg-gray-200 dark:hover:bg-gray-700 focus-visible:opacity-100',
             feed.isPinned
               ? 'opacity-100'
@@ -568,6 +570,8 @@ export const Sidebar: React.FC = () => {
                 e.stopPropagation();
                 handleToggleFolderExpand(folder);
               }}
+              title={isExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
+              aria-label={isExpanded ? t('sidebar.collapse') : t('sidebar.expand')}
               className="flex w-6 items-center justify-center self-stretch rounded-l-md p-1 hover:bg-gray-400/30 dark:hover:bg-gray-600/50"
             >
               {isExpanded ? (
@@ -579,7 +583,7 @@ export const Sidebar: React.FC = () => {
             <button
               type="button"
               onClick={() => handleFolderClick(folder.id)}
-              className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-2 text-left"
+              className="flex-1 min-w-0 flex items-center gap-2 pl-1 pr-3 py-1.5 text-left"
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>

@@ -107,7 +107,9 @@
     "deleteFolderFailed": "删除文件夹失败，请稍后重试",
     "pin": "置顶",
     "unpin": "取消置顶",
-    "addSubfolder": "新建子文件夹"
+    "addSubfolder": "新建子文件夹",
+    "expand": "展开",
+    "collapse": "折叠"
   },
   "toolbar": {
     "refresh": "刷新",

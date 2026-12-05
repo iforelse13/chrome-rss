@@ -107,7 +107,9 @@
     "deleteFolderFailed": "Failed to delete folder, please try again later",
     "pin": "Pin to top",
     "unpin": "Unpin",
-    "addSubfolder": "New subfolder"
+    "addSubfolder": "New subfolder",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "toolbar": {
     "refresh": "Refresh",
