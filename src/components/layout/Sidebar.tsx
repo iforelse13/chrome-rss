@@ -33,13 +33,22 @@ const FOLDER_DEPTH_TINTS = [
 /** 文件夹每深一层相对父级的缩进量；也是树状引导线分支的长度基准 */
 const FOLDER_INDENT = 20;
 
-function CountBadge({ count, tone = 'primary' }: { count: number; tone?: 'primary' | 'starred' }) {
+function CountBadge({
+  count,
+  tone = 'primary',
+  square = false,
+}: {
+  count: number;
+  tone?: 'primary' | 'starred';
+  square?: boolean;
+}) {
   if (count <= 0) return null;
 
   return (
     <span
       className={cn(
-        'flex-shrink-0 inline-flex min-w-[22px] justify-center px-1.5 text-[11px] font-medium rounded',
+        'flex-shrink-0 inline-flex items-center justify-center text-[11px] font-medium rounded',
+        square ? 'h-6 w-6 px-0' : 'min-w-[22px] px-1.5',
         tone === 'primary'
           ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-200'
           : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-200'
@@ -416,7 +425,7 @@ export const Sidebar: React.FC = () => {
           onClick={() => handleFeedClick(feed.id)}
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
-            'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
+            'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-1.5 pr-8 text-xs transition-colors',
             indent && 'pl-8',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -424,13 +433,18 @@ export const Sidebar: React.FC = () => {
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
+          {indent && (
+            <span className="absolute left-1.5 top-1/2 -translate-y-1/2">
+              <CountBadge count={feed.unreadCount ?? 0} />
+            </span>
+          )}
           {feed.favicon ? (
             <img src={feed.favicon} alt="" className="w-4 h-4 flex-shrink-0" />
           ) : (
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          <CountBadge count={feed.unreadCount ?? 0} />
+          {!indent && <CountBadge count={feed.unreadCount ?? 0} />}
         </button>
         <button
           type="button"
@@ -554,7 +568,7 @@ export const Sidebar: React.FC = () => {
                 e.stopPropagation();
                 handleToggleFolderExpand(folder);
               }}
-              className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+              className="flex w-6 items-center justify-center self-stretch rounded-l-md p-1 hover:bg-gray-400/30 dark:hover:bg-gray-600/50"
             >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4 text-gray-500" />
@@ -569,7 +583,10 @@ export const Sidebar: React.FC = () => {
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-              <CountBadge count={folderFeeds.reduce((s, f) => s + (f.unreadCount || 0), 0)} />
+              <CountBadge
+                count={folderFeeds.reduce((s, f) => s + (f.unreadCount || 0), 0)}
+                square
+              />
             </button>
           </div>
         </ContextMenu>
