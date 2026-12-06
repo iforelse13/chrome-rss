@@ -139,7 +139,7 @@ function UnreadActionBadge({
   return (
     <div
       className={cn(
-        'group/unread relative flex flex-shrink-0 items-center justify-center',
+        'group/unread relative flex h-6 flex-shrink-0 items-center justify-center',
         center ? 'w-11' : 'w-6'
       )}
     >
@@ -150,14 +150,16 @@ function UnreadActionBadge({
             e.stopPropagation();
             void handleUndo();
           }}
-          className="rounded px-1 py-0.5 text-[10px] font-medium text-primary-700 hover:bg-primary-100 dark:text-primary-300 dark:hover:bg-primary-900/30"
+          className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-medium text-primary-700 shadow-sm ring-1 ring-primary-200 hover:bg-primary-100 dark:bg-gray-900/90 dark:text-primary-300 dark:ring-primary-800 dark:hover:bg-primary-900/30"
           title={t('sidebar.undo')}
         >
           {t('sidebar.undo')}
         </button>
       ) : count > 0 ? (
         <>
-          <CountBadge count={count} circle compact />
+          <span className="group-hover/unread:hidden">
+            <CountBadge count={count} circle compact />
+          </span>
           <button
             type="button"
             onClick={e => {
