@@ -30,7 +30,13 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
 
   const torrents = collectTorrents(article);
   const magnet = article.magnets?.[0];
-  const size = article.size ?? formatFileSize(torrents[0]?.length);
+  // 有些站用 length=1 作为占位，不能显示成 0B/1B 误导用户
+  const reportedSize = article.size && !/^[01]\s*B$/i.test(article.size.trim())
+    ? article.size.trim()
+    : undefined;
+  const enclosureLength = torrents[0]?.length;
+  const size = reportedSize
+    ?? (enclosureLength && enclosureLength > 1 ? formatFileSize(enclosureLength) : undefined);
 
   const handleCopy = async () => {
     if (!magnet) return;
