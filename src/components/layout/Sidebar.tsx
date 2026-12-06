@@ -743,14 +743,14 @@ export const Sidebar: React.FC = () => {
           onClick: () => handleRefreshFeed(feed.id, feed.title),
         },
         {
-          label: t('sidebar.edit'),
-          icon: <Pencil className="w-4 h-4" />,
-          onClick: () => setEditingFeed(feed),
-        },
-        {
           label: t('sidebar.setColor'),
           icon: <Palette className="w-4 h-4" />,
           onClick: () => openFeedColor(feed),
+        },
+        {
+          label: t('sidebar.editInfo'),
+          icon: <Pencil className="w-4 h-4" />,
+          onClick: () => setEditingFeed(feed),
         },
         {
           label: t('sidebar.deleteFeed'),
@@ -897,11 +897,6 @@ export const Sidebar: React.FC = () => {
         <ContextMenu
           items={[
             {
-              label: t('sidebar.refreshFolderFeeds'),
-              icon: <RefreshCw className="w-4 h-4" />,
-              onClick: () => handleRefreshFolder(folder.id, folder.name, folderFeedIdsForNode.length),
-            },
-            {
               label: t('sidebar.addSubfolder'),
               icon: <FolderPlus className="w-4 h-4" />,
               onClick: () => {
@@ -911,13 +906,18 @@ export const Sidebar: React.FC = () => {
               },
             },
             {
+              label: t('sidebar.refreshFolderFeeds'),
+              icon: <RefreshCw className="w-4 h-4" />,
+              onClick: () => handleRefreshFolder(folder.id, folder.name, folderFeedIdsForNode.length),
+            },
+            {
               label: t('sidebar.setColor'),
               icon: <Palette className="w-4 h-4" />,
               onClick: () => openFolderColor(folder),
             },
             {
-              label: t('sidebar.rename'),
-              icon: <Folder className="w-4 h-4" />,
+              label: t('sidebar.editInfo'),
+              icon: <Pencil className="w-4 h-4" />,
               onClick: () => setRenameFolder(folder),
             },
             {

@@ -100,6 +100,7 @@
     "myStarred": "我的收藏",
     "uncategorized": "未分类",
     "edit": "更改",
+    "editInfo": "更改信息",
     "refreshFeed": "刷新此订阅源",
     "setColor": "颜色",
     "setColorForFeed": "设置「{{name}}」的颜色",
@@ -243,7 +244,9 @@
     "updateIntervalLabel": "更新间隔（分钟）",
     "updateIntervalPlaceholder": "留空则使用全局默认（{{minutes}} 分钟）",
     "updateIntervalDesc": "留空表示使用设置里的全局默认间隔（当前 {{minutes}} 分钟）。更新越频繁请求越多。",
-    "updateIntervalInvalid": "更新间隔必须是大于 0 的分钟数"
+    "updateIntervalInvalid": "更新间隔必须是大于 0 的分钟数",
+    "folderLabel": "移动到文件夹",
+    "folderNone": "无（放在最外层）"
   },
   "addFolder": {
     "title": "新建文件夹",

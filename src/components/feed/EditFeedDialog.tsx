@@ -9,6 +9,7 @@ import type { Feed } from '@/types';
 import { updateFeed } from '@/lib/storage/db';
 import { normalizeUpdateInterval } from '@/lib/fetcher/feed-scheduler';
 import { useAppStore } from '@/store';
+import { buildFolderTree, folderPath } from '@/lib/utils/folder-tree';
 
 interface EditFeedDialogProps {
   open: boolean;
@@ -25,8 +26,10 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const settings = useAppStore(state => state.settings);
+  const folders = useAppStore(state => state.folders);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
+  const [parentId, setParentId] = useState('');
   const [fullContentFetch, setFullContentFetch] = useState(false);
   const [updateInterval, setUpdateInterval] = useState('');
   const [loading, setLoading] = useState(false);
@@ -38,12 +41,25 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
     if (feed) {
       setName(feed.title);
       setUrl(feed.url);
+      setParentId(feed.folderId ?? '');
       setFullContentFetch(!!feed.fullContentFetch);
       // 无效间隔（0、负数）在库里的含义是「用全局默认」，输入框留空表示同样的意思
       setUpdateInterval(feed.updateInterval > 0 ? String(feed.updateInterval) : '');
       setError('');
     }
   }, [feed, open]);
+
+  const parentOptions = React.useMemo(() => {
+    const options: { id: string; label: string }[] = [];
+    const walk = (nodes: ReturnType<typeof buildFolderTree>) => {
+      for (const node of nodes) {
+        options.push({ id: node.folder.id, label: folderPath(folders, node.folder.id) });
+        walk(node.children);
+      }
+    };
+    walk(buildFolderTree(folders));
+    return options;
+  }, [folders]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +101,7 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
       await updateFeed(feed.id, {
         title: trimmedName,
         url: trimmedUrl,
+        folderId: parentId || undefined,
         fullContentFetch,
         updateInterval: nextUpdateInterval,
         ...(urlChanged ? { etag: undefined, lastModified: undefined } : {}),
@@ -194,6 +211,28 @@ export const EditFeedDialog: React.FC<EditFeedDialogProps> = ({
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 {t('editFeed.updateIntervalDesc', { minutes: globalInterval })}
               </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="feed-folder-edit"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+              >
+                {t('editFeed.folderLabel')}
+              </label>
+              <select
+                id="feed-folder-edit"
+                value={parentId}
+                onChange={e => setParentId(e.target.value)}
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+              >
+                <option value="">{t('editFeed.folderNone')}</option>
+                {parentOptions.map(option => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {error && (
