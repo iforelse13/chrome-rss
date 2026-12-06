@@ -1071,7 +1071,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <div className="h-full w-full max-w-full min-w-0 overflow-hidden flex flex-col">
-      <div className="p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+      <div className="h-[57px] p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
         <h2 className="font-semibold text-sm text-gray-900 dark:text-gray-100">{t('sidebar.feeds')}</h2>
         <div className="flex items-center gap-1">
           <button
@@ -1110,7 +1110,7 @@ export const Sidebar: React.FC = () => {
             <button
               onClick={handleAllItemsClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isAllItemsSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -1124,7 +1124,7 @@ export const Sidebar: React.FC = () => {
             <button
               onClick={handleUnreadClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isUnreadSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -1139,7 +1139,7 @@ export const Sidebar: React.FC = () => {
             <button
               onClick={handleStarredClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isStarredSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
