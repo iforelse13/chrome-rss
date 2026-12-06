@@ -458,28 +458,6 @@ const Options: React.FC = () => {
             />
           </div>
 
-          {/* Default Article Filter */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              {t('settings.defaultArticleFilter')}
-            </label>
-            <select
-              value={settings.defaultArticleFilter ?? 'all'}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  defaultArticleFilter: e.target.value as Settings['defaultArticleFilter'],
-                })
-              }
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800"
-            >
-              <option value="all">{t('settings.defaultArticleFilterAll')}</option>
-              <option value="unread">{t('settings.defaultArticleFilterUnread')}</option>
-            </select>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {t('settings.defaultArticleFilterDesc')}
-            </p>
-          </div>
             </>
           )}
 
@@ -492,34 +470,26 @@ const Options: React.FC = () => {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  {t('settings.popupUnreadMode')}
+                  {t('settings.defaultArticleFilter')}
                 </label>
                 <select
-                  value={settings.popupUnreadMode ?? 'all'}
-                  onChange={(e) =>
+                  value={settings.defaultArticleFilter ?? 'unread'}
+                  onChange={e =>
                     setSettings({
                       ...settings,
-                      popupUnreadMode: e.target.value as 'all' | 'time' | 'count',
+                      defaultArticleFilter: e.target.value as Settings['defaultArticleFilter'],
                     })
                   }
-                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800"
                 >
-                  <option value="all">{t('settings.popupUnreadModeAll')}</option>
-                  <option value="time">
-                    {t('settings.popupUnreadModeTime', { days: POPUP_RECENT_TIME_WINDOW_DAYS })}
-                  </option>
-                  <option value="count">
-                    {t('settings.popupUnreadModeCount', { count: POPUP_RECENT_SCAN_ARTICLES })}
-                  </option>
+                  <option value="all">{t('settings.defaultArticleFilterAll')}</option>
+                  <option value="unread">{t('settings.defaultArticleFilterUnread')}</option>
+                  <option value="starred">{t('settings.defaultArticleFilterStarred')}</option>
                 </select>
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {t('settings.popupUnreadModeDesc', {
-                    days: POPUP_RECENT_TIME_WINDOW_DAYS,
-                    count: POPUP_RECENT_SCAN_ARTICLES,
-                  })}
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {t('settings.defaultArticleFilterDesc')}
                 </p>
               </div>
-
               <div className="flex items-center justify-between">
                 <div>
                   <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -639,6 +609,41 @@ const Options: React.FC = () => {
                   <option value={2}>{t('settings.linesCount2')}</option>
                   <option value={3}>{t('settings.linesCount3')}</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                {t('settings.navPopupStyle')}
+              </h2>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  {t('settings.popupUnreadMode')}
+                </label>
+                <select
+                  value={settings.popupUnreadMode ?? 'all'}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      popupUnreadMode: e.target.value as 'all' | 'time' | 'count',
+                    })
+                  }
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                >
+                  <option value="all">{t('settings.popupUnreadModeAll')}</option>
+                  <option value="time">
+                    {t('settings.popupUnreadModeTime', { days: POPUP_RECENT_TIME_WINDOW_DAYS })}
+                  </option>
+                  <option value="count">
+                    {t('settings.popupUnreadModeCount', { count: POPUP_RECENT_SCAN_ARTICLES })}
+                  </option>
+                </select>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('settings.popupUnreadModeDesc', {
+                    days: POPUP_RECENT_TIME_WINDOW_DAYS,
+                    count: POPUP_RECENT_SCAN_ARTICLES,
+                  })}
+                </p>
               </div>
             </div>
           </div>
@@ -785,6 +790,7 @@ const Options: React.FC = () => {
                 className="w-4 h-4"
               />
             </div>
+            <div className="mb-4 border-t border-gray-200 dark:border-gray-800" />
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">AI 摘要</h2>

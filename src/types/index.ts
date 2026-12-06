@@ -293,7 +293,7 @@ export interface Settings {
   compactView: boolean;
   showFeedIcons: boolean;
   enableKeyboardShortcuts: boolean;
-  defaultArticleFilter: 'all' | 'unread';
+  defaultArticleFilter: 'all' | 'unread' | 'starred';
   enableTranslation: boolean;
   translationProvider: 'google';
   translationTargetLanguage: string;
