@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { formatFileSize, pickTorrentUrl, sanitizeTorrentFilename } from './torrent';
+import { collectTorrents, formatFileSize, pickTorrentUrl, sanitizeTorrentFilename } from './torrent';
 
 describe('pickTorrentUrl', () => {
   it('优先取 application/x-bittorrent 类型的附件', () => {
@@ -36,6 +36,12 @@ describe('pickTorrentUrl', () => {
     expect(pickTorrentUrl({ enclosures: [{ url: 'https://cdn.test/a.jpg', type: 'image/jpeg' }] })).toBeUndefined();
     expect(pickTorrentUrl({})).toBeUndefined();
     expect(pickTorrentUrl({ enclosures: [] })).toBeUndefined();
+  });
+
+  it('magnet 不会被当作可下载的 .torrent 附件', () => {
+    expect(collectTorrents({
+      enclosures: [{ url: 'magnet:?xt=urn:btih:ABCDEF1234567890', type: 'application/x-bittorrent' }],
+    } as never)).toEqual([]);
   });
 });
 

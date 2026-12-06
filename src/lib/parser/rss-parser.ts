@@ -146,7 +146,13 @@ function extractAttachments(
   node: XmlNode,
   source: { link?: string; description?: string; content?: string }
 ): Partial<RSSItem> {
-  const enclosures = collectEnclosures(node);
+  const rawEnclosures = collectEnclosures(node);
+  const enclosureMagnets = rawEnclosures.filter(enclosure =>
+    enclosure.url.toLowerCase().startsWith('magnet:')
+  );
+  const enclosures = rawEnclosures.filter(
+    enclosure => !enclosure.url.toLowerCase().startsWith('magnet:')
+  );
   const infoHash = getTextContent(findChild(node, 'nyaa:infohash'))?.toLowerCase();
 
   // 有些站把 .torrent 直接放在 <link> 里（nyaa.si），没有 enclosure
@@ -154,8 +160,18 @@ function extractAttachments(
     enclosures.push({ url: source.link, type: TORRENT_MIME });
   }
 
-  const magnets = collectMagnets(
+  // 少数站把 .torrent 链接写在 description/content 的 HTML 里
+  for (const htmlEnclosure of collectHtmlTorrentLinks(
     [source.description, source.content],
+    source.link
+  )) {
+    if (!enclosures.some(enclosure => enclosure.url === htmlEnclosure.url)) {
+      enclosures.push(htmlEnclosure);
+    }
+  }
+
+  const magnets = collectMagnets(
+    [source.description, source.content, ...enclosureMagnets.map(enclosure => enclosure.url)],
     enclosures.some(enclosure => enclosure.type === TORRENT_MIME) ? infoHash : undefined
   );
 
@@ -210,6 +226,36 @@ function collectEnclosures(node: XmlNode): FeedEnclosure[] {
   }
 
   return enclosures;
+}
+
+/** 从 description/content 的 HTML 里找出 .torrent 链接 */
+function collectHtmlTorrentLinks(
+  htmlParts: (string | undefined)[],
+  baseUrl?: string
+): FeedEnclosure[] {
+  const links: FeedEnclosure[] = [];
+  const seen = new Set<string>();
+  const hrefPattern = /href\s*=\s*["']([^"']+\.torrent(?:[^"']*)?)["']/gi;
+
+  for (const html of htmlParts) {
+    if (!html) continue;
+    for (const match of html.matchAll(hrefPattern)) {
+      const value = match[1].trim();
+      let url = value;
+      try {
+        url = new URL(value, baseUrl).toString();
+      } catch {
+        // 非绝对/相对 URL 就按原样保留
+      }
+      if (!/^https?:\/\/|^\/\//i.test(url)) continue;
+      if (url.startsWith('//')) url = `https:${url}`;
+      if (seen.has(url)) continue;
+      seen.add(url);
+      links.push({ url, type: TORRENT_MIME });
+    }
+  }
+
+  return links;
 }
 
 function collectMagnets(htmlParts: (string | undefined)[], infoHash?: string): string[] {

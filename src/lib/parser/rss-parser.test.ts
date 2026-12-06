@@ -23,6 +23,40 @@ const MAGNET_A = 'magnet:?xt=urn:btih:ABCDEF1234567890ABCDEF1234567890ABCDEF12';
 const MAGNET_B = 'magnet:?xt=urn:btih:1111111111111111111111111111111111111111';
 
 describe('RSSParser 种子附件解析', () => {
+  describe('磁力与 HTML 内的种子链接', () => {
+    it('只有 magnet enclosure 时归入 magnets，不产生假的 torrent 附件', async () => {
+      const feed = await rssParser.parse(`<?xml version="1.0"?>
+        <rss version="2.0"><channel><title>magnet-only</title>
+          <item>
+            <title>dmhy test</title>
+            <link>https://share.dmhy.org/topics/view/1.html</link>
+            <enclosure url="${MAGNET_A}" type="application/x-bittorrent" />
+          </item>
+        </channel></rss>`);
+      const item = feed.items[0];
+
+      expect(item.enclosures).toBeUndefined();
+      expect(item.magnets).toEqual([MAGNET_A]);
+    });
+
+    it('description 里的 .torrent href 会被识别为附件', async () => {
+      const feed = await rssParser.parse(`<?xml version="1.0"?>
+        <rss version="2.0"><channel><title>html-link</title>
+          <item>
+            <title>dmhy test</title>
+            <link>https://share.dmhy.org/topics/view/1.html</link>
+            <description><![CDATA[<a href="//dl.dmhy.org/2026/12/06/abc.torrent">下载</a>]]></description>
+          </item>
+        </channel></rss>`);
+      const item = feed.items[0];
+
+      expect(item.enclosures?.[0]).toMatchObject({
+        url: 'https://dl.dmhy.org/2026/12/06/abc.torrent',
+        type: 'application/x-bittorrent',
+      });
+    });
+  });
+
   describe('nyaa.si：种子地址在 <link>，无 enclosure', () => {
     it('把 .torrent 的 link 识别为种子附件', async () => {
       const feed = await rssParser.parse(fixture('nyaa.xml'));

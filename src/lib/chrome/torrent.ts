@@ -3,6 +3,7 @@ import { showDownloadToast } from './download-toast';
 
 const TORRENT_MIME = 'application/x-bittorrent';
 const TORRENT_EXT_PATTERN = /\.torrent(?:[?#].*)?$/i;
+const isMagnet = (url: string) => url.toLowerCase().startsWith('magnet:');
 
 /** 文件名上限，防止超长标题生成无法保存的文件名 */
 const MAX_FILENAME_LENGTH = 180;
@@ -21,7 +22,10 @@ export function pickTorrentUrl(source: TorrentSource): string | undefined {
   const enclosures = source.enclosures ?? [];
 
   const byMime = enclosures.find(
-    enclosure => enclosure.type?.toLowerCase() === TORRENT_MIME && enclosure.url
+    enclosure =>
+      enclosure.type?.toLowerCase() === TORRENT_MIME &&
+      !!enclosure.url &&
+      !isMagnet(enclosure.url)
   );
   if (byMime) return byMime.url;
 
@@ -41,8 +45,9 @@ export function collectTorrents(article: Article): FeedEnclosure[] {
   const enclosures = article.enclosures ?? [];
   const torrents = enclosures.filter(
     enclosure =>
-      enclosure.type?.toLowerCase() === TORRENT_MIME ||
-      TORRENT_EXT_PATTERN.test(enclosure.url)
+      !isMagnet(enclosure.url) &&
+      (enclosure.type?.toLowerCase() === TORRENT_MIME ||
+        TORRENT_EXT_PATTERN.test(enclosure.url))
   );
 
   if (torrents.length > 0) return torrents;
