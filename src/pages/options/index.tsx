@@ -438,8 +438,8 @@ const Options: React.FC = () => {
 
           {activeSection === 'feeds-storage' && (
             <>
-          <div className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+          <div className="mt-8 space-y-6 border-t border-gray-200 pt-6 dark:border-gray-800">
+          <h2 className="mb-0 text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t('settings.fullContentTitle')}
           </h2>
 
@@ -484,7 +484,7 @@ const Options: React.FC = () => {
           </div>
 
           {/* 获取全文白名单 */}
-          <div className="mt-6">
+          <div>
             <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
               {t('settings.fullContentWhitelistTitle')}
             </h3>
