@@ -8,6 +8,7 @@ import {
   getPopupUnreadArticles,
   getSettings,
   markArticleAsRead,
+  POPUP_RECENT_SCAN_ARTICLES,
   recalcFeedUnreadCount,
 } from '@/lib/storage/db';
 import type { Article } from '@/types';
@@ -44,7 +45,11 @@ const Popup: React.FC = () => {
 
     const [feeds, articles] = await Promise.all([
       db.feeds.toArray(),
-      getPopupUnreadArticles(10, mode),
+      // all/time 不截断，count 模式的范围本身就是最近 50 篇文章
+      getPopupUnreadArticles(
+        mode === 'count' ? POPUP_RECENT_SCAN_ARTICLES : Number.MAX_SAFE_INTEGER,
+        mode
+      ),
     ]);
 
     const titleArtifacts = await db.articleArtifacts
