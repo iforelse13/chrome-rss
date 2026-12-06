@@ -813,8 +813,8 @@ export const Sidebar: React.FC = () => {
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          {/* 固定 24px 角标列，和文件夹的 24px 正方形保持同一中心线 */}
-          <span className="flex w-6 flex-shrink-0 justify-center">
+          {/* 固定 44px 角标列，和文件夹/特殊视图的数字保持同一中心线 */}
+          <span className="flex w-11 flex-shrink-0 justify-center">
             <CountBadge count={feed.unreadCount ?? 0} circle compact />
           </span>
         </button>
@@ -1001,10 +1001,9 @@ export const Sidebar: React.FC = () => {
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-              <CountBadge
-                count={folderUnreadCount}
-                square
-              />
+              <span className="flex w-11 flex-shrink-0 justify-center">
+                <CountBadge count={folderUnreadCount} square />
+              </span>
             </button>
           </div>
         </ContextMenu>
@@ -1071,7 +1070,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <div className="h-full w-full max-w-full min-w-0 overflow-hidden flex flex-col">
-      <div className="h-[57px] p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+      <div className="h-[50px] p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
         <h2 className="font-semibold text-sm text-gray-900 dark:text-gray-100">{t('sidebar.feeds')}</h2>
         <div className="flex items-center gap-1">
           <button
@@ -1133,7 +1132,9 @@ export const Sidebar: React.FC = () => {
             >
               <Mail className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myUnread')}</span>
-              <CountBadge count={totalUnread} large />
+              <span className="flex w-11 flex-shrink-0 justify-center">
+                <CountBadge count={totalUnread} large />
+              </span>
             </button>
 
             <button
@@ -1148,7 +1149,9 @@ export const Sidebar: React.FC = () => {
             >
               <Star className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myStarred')}</span>
-              <CountBadge count={starredCount} tone="starred" large />
+              <span className="flex w-11 flex-shrink-0 justify-center">
+                <CountBadge count={starredCount} tone="starred" large />
+              </span>
             </button>
 
             {settings?.enableDailyDigest && (

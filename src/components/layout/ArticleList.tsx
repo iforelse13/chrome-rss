@@ -458,7 +458,7 @@ export const ArticleList: React.FC = () => {
     <div className="h-full">
       <div
         ref={headerRef}
-        className="h-[57px] p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between gap-2"
+        className="h-[50px] p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between gap-2"
       >
         <div className="flex items-center gap-1">
           {(['all', 'unread', 'starred'] as const).map(filter => (
@@ -511,7 +511,7 @@ export const ArticleList: React.FC = () => {
       </div>
 
       <Virtuoso
-        style={{ height: 'calc(100% - 57px)' }}
+        style={{ height: 'calc(100% - 50px)' }}
         data={articles}
         components={{ Scroller: VirtuosoScroller }}
         itemContent={(_index, article) => (
