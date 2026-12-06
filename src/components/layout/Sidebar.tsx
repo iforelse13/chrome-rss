@@ -780,6 +780,16 @@ export const Sidebar: React.FC = () => {
     setDropTarget(null);
   };
 
+  /**
+   * 画布级别的 dragleave：指针在子元素之间移动时也会触发，
+   * 只有真正离开整个画布才清空高亮，避免拖拽时提示闪烁。
+   */
+  const handleCanvasDragLeave = (e: React.DragEvent) => {
+    const next = e.relatedTarget;
+    if (next instanceof Node && e.currentTarget.contains(next)) return;
+    setDropTarget(null);
+  };
+
   const handleDrop = async (e: React.DragEvent, target: { type: 'folder' | 'root'; id?: string }) => {
     e.preventDefault();
     e.stopPropagation();
@@ -905,7 +915,7 @@ export const Sidebar: React.FC = () => {
     }
   };
 
-  const renderFeedItem = (feed: Feed, indent = false) => (
+  const renderFeedItem = (feed: Feed) => (
     <ContextMenu
       key={feed.id}
       items={[
@@ -935,6 +945,7 @@ export const Sidebar: React.FC = () => {
       <div className="group relative w-full max-w-full min-w-0">
         <button
           draggable
+          data-drag-item="true"
           onDragStart={e => handleFeedDragStart(e, feed.id)}
           onDragOver={e => handleDragOver(e, { type: 'feed', id: feed.id })}
           onDragEnd={handleDragEnd}
@@ -966,7 +977,8 @@ export const Sidebar: React.FC = () => {
           className={cn(
             // 订阅源比文件夹层级更细，字号小一号以体现从属关系
             'relative w-full max-w-full min-w-0 flex items-center gap-2 rounded-md min-h-[30px] py-1 text-xs transition-colors',
-            indent ? 'pl-8 pr-3' : 'px-3 pr-8',
+            // 置顶按钮统一放在行首，图标缩进保持一致
+            'pl-8 pr-3',
             uiState.selectedFeedId === feed.id
               ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
               : 'bg-gray-200/80 text-gray-700 hover:bg-gray-300/70 dark:bg-gray-800/60 dark:text-gray-300 dark:hover:bg-gray-700/70',
@@ -975,9 +987,23 @@ export const Sidebar: React.FC = () => {
           )}
         >
           {feed.favicon ? (
-            <img src={feed.favicon} alt="" className="w-4 h-4 flex-shrink-0" />
+            <img
+              src={feed.favicon}
+              alt=""
+              className="w-4 h-4 flex-shrink-0"
+              onError={event => {
+                // favicon 失效时隐藏，让下面兜底的 RSS 图标显示出来，
+                // 否则会出现「有的订阅源前面没有图标」的空位
+                event.currentTarget.style.display = 'none';
+                const fallback = event.currentTarget.nextElementSibling;
+                if (fallback instanceof HTMLElement) fallback.style.display = '';
+              }}
+            />
           ) : (
             <Rss className="w-4 h-4 flex-shrink-0" />
+          )}
+          {feed.favicon && (
+            <Rss className="w-4 h-4 flex-shrink-0" style={{ display: 'none' }} />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
           <UnreadActionBadge
@@ -1000,7 +1026,7 @@ export const Sidebar: React.FC = () => {
           aria-pressed={!!feed.isPinned}
           className={cn(
             'absolute top-1/2 -translate-y-1/2 rounded-full border border-gray-300/80 bg-gray-200/80 p-0.5 transition-opacity dark:border-gray-600 dark:bg-gray-700/80',
-            indent ? 'left-2' : 'right-1',
+            'left-2',
             'hover:bg-gray-300 dark:hover:bg-gray-600 focus-visible:opacity-100',
             feed.isPinned
               ? 'opacity-100'
@@ -1110,6 +1136,7 @@ export const Sidebar: React.FC = () => {
         >
           <div
             draggable
+            data-drag-item="true"
             onDragStart={e => handleDragStart(e, { type: 'folder', id: folder.id })}
             onDragOver={e => handleDragOver(e, { type: 'folder', id: folder.id })}
             onDragLeave={handleDragLeave}
@@ -1215,7 +1242,7 @@ export const Sidebar: React.FC = () => {
                   {item.type === 'folder' ? (
                     renderFolder(item.node, depth + 1)
                   ) : (
-                    <div className="ml-5">{renderFeedItem(item.feed, true)}</div>
+                    <div className="ml-5">{renderFeedItem(item.feed)}</div>
                   )}
                 </div>
               );
@@ -1226,23 +1253,12 @@ export const Sidebar: React.FC = () => {
     );
   };
 
-  const rootDropZone = (
-    <div
-      onDragOver={e => handleDragOver(e, { type: 'root' })}
-      onDragLeave={handleDragLeave}
-      onDrop={e => handleDrop(e, { type: 'root' })}
-      className={cn(
-        'rounded-md border-2 border-dashed py-2 px-3 text-sm text-gray-500 transition-colors min-h-[32px]',
-        dropTarget?.type === 'root'
-          ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-900/10'
-          : rootFeeds.length > 0
-            ? 'bg-gray-100/60 dark:bg-gray-800/40 border-gray-200 dark:border-gray-700'
-            : 'border-transparent'
-      )}
-    >
-      {rootFeeds.length > 0 && t('sidebar.uncategorized')}
+  // 未分类的标题行：粘性小标签，不再作为唯一的投放目标
+  const rootDropZone = rootFeeds.length > 0 ? (
+    <div className="px-3 pb-1 pt-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+      {t('sidebar.uncategorized')}
     </div>
-  );
+  ) : null;
 
   return (
     <div className="h-full w-full max-w-full min-w-0 overflow-hidden flex flex-col">
@@ -1279,7 +1295,22 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-        <div className="w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className={cn(
+            'w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            // 拖到侧栏任意空白处都视为「移到未分类」
+            dropTarget?.type === 'root' &&
+              'ring-2 ring-inset ring-primary-400/60 bg-primary-50/40 dark:bg-primary-900/10'
+          )}
+          onDragOver={e => handleDragOver(e, { type: 'root' })}
+          onDragLeave={handleCanvasDragLeave}
+          onDrop={e => {
+            // 只有真正落在空白画布上才算「移到未分类」，
+            // 落在订阅源/文件夹行上的拖放由它们自己处理（stopPropagation）
+            if (e.target instanceof Element && e.target.closest('[data-drag-item="true"]')) return;
+            void handleDrop(e, { type: 'root' });
+          }}
+        >
         <div className="w-full overflow-x-hidden space-y-3 p-2">
           <div className="w-full max-w-full rounded-lg bg-white/80 dark:bg-gray-800/80 p-1.5 space-y-0.5 shadow-sm">
             <button
