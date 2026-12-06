@@ -306,6 +306,8 @@ export interface Settings {
   enableAI: boolean;
   /** 是否在首页/侧栏显示「今日简报」入口，默认关闭 */
   enableDailyDigest: boolean;
+  /** 实验功能：侧栏未读数字是否使用固定居中列对齐 */
+  centerUnreadBadges: boolean;
   aiApiEndpoint: string;
   aiApiKey: string;
   aiModel: string;

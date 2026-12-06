@@ -49,6 +49,16 @@ describe('daily digest setting', () => {
   });
 });
 
+describe('center unread badges setting', () => {
+  it('defaults to off', () => {
+    expect(normalizeSettings({}).centerUnreadBadges).toBe(false);
+  });
+
+  it('preserves an explicit opt-in', () => {
+    expect(normalizeSettings({ centerUnreadBadges: true }).centerUnreadBadges).toBe(true);
+  });
+});
+
 describe('弹窗未读模式', () => {
   it('默认是「全部未读」', () => {
     expect(normalizeSettings({}).popupUnreadMode).toBe('all');

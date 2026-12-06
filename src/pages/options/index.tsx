@@ -7,13 +7,13 @@ import type { AIProviderSettings, Settings } from '@/types';
 import type { AIBenchmarkCaseResponse, AIBenchmarkCaseResult, AIBenchmarkTask } from '@/types/messages';
 import { median, SUMMARY_BENCHMARK_SAMPLES, TRANSLATION_BENCHMARK_SAMPLES } from '@/lib/ai/benchmark';
 import { swapPrimaryWithFallback } from '@/lib/ai/providers';
-import { ArrowDown, ArrowUp, BookOpen, Languages, Plus, Rss, Settings as SettingsIcon, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, FlaskConical, Languages, Plus, Rss, Settings as SettingsIcon, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import i18n, { setStoredLanguage, type AppLanguage } from '@/lib/i18n';
 import '@/index.css';
 
-type SettingsSection = 'general' | 'feeds-storage' | 'reading' | 'translation' | 'ai-services';
+type SettingsSection = 'general' | 'feeds-storage' | 'reading' | 'translation' | 'ai-services' | 'test-lab';
 
 // 文案走 i18n：labelKey / descriptionKey 由组件内用 t() 解析
 const SETTINGS_SECTIONS = [
@@ -22,6 +22,7 @@ const SETTINGS_SECTIONS = [
   { id: 'reading' as const, labelKey: 'settings.navReading', descriptionKey: 'settings.navReadingDesc', icon: BookOpen },
   { id: 'translation' as const, labelKey: 'settings.navTranslation', descriptionKey: 'settings.navTranslationDesc', icon: Languages },
   { id: 'ai-services' as const, labelKey: 'settings.navAiServices', descriptionKey: 'settings.navAiServicesDesc', icon: Sparkles },
+  { id: 'test-lab' as const, labelKey: 'settings.navTestLab', descriptionKey: 'settings.navTestLabDesc', icon: FlaskConical },
 ];
 
 const HASH_TO_SECTION: Record<string, SettingsSection> = {
@@ -31,6 +32,7 @@ const HASH_TO_SECTION: Record<string, SettingsSection> = {
   '#translation': 'translation',
   '#translation-settings': 'translation',
   '#ai-services': 'ai-services',
+  '#test-lab': 'test-lab',
 };
 
 const Options: React.FC = () => {
@@ -1034,6 +1036,26 @@ const Options: React.FC = () => {
               </div>
             )}
           </div>
+          )}
+          {activeSection === 'test-lab' && (
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                  {t('settings.centerUnreadBadges')}
+                </h3>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('settings.centerUnreadBadgesDesc')}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.centerUnreadBadges ?? false}
+                onChange={e =>
+                  setSettings({ ...settings, centerUnreadBadges: e.target.checked })
+                }
+                className="w-4 h-4"
+              />
+            </div>
           )}
               </div>
             </div>

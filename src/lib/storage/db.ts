@@ -103,6 +103,8 @@ const defaultSettings = {
   enableAI: false,
   // 默认关闭：简报依赖 AI，且不是所有用户都需要
   enableDailyDigest: false,
+  // 实验功能：默认保持原有的右对齐视觉效果
+  centerUnreadBadges: false,
   aiApiEndpoint: 'https://api.openai.com/v1',
   aiApiKey: '',
   aiModel: 'gpt-4o-2024-11-20',

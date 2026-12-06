@@ -102,6 +102,20 @@ export const Sidebar: React.FC = () => {
     updateFilter,
     removeFilter,
   } = useAppStore();
+  const centerUnreadBadges = settings?.centerUnreadBadges === true;
+  const wrapUnreadBadge = (
+    badge: React.ReactNode,
+    defaultWrapperClass?: string
+  ) => {
+    if (centerUnreadBadges) {
+      return <span className="flex w-11 flex-shrink-0 justify-center">{badge}</span>;
+    }
+    return defaultWrapperClass ? (
+      <span className={defaultWrapperClass}>{badge}</span>
+    ) : (
+      badge
+    );
+  };
   const [orderedFolders, setOrderedFolders] = useState<FolderType[]>(folders);
   const [orderedFeedsByFolder, setOrderedFeedsByFolder] = useState<Map<string | 'root', Feed[]>>(
     new Map()
@@ -813,10 +827,10 @@ export const Sidebar: React.FC = () => {
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          {/* 固定 44px 角标列，和文件夹/特殊视图的数字保持同一中心线 */}
-          <span className="flex w-11 flex-shrink-0 justify-center">
-            <CountBadge count={feed.unreadCount ?? 0} circle compact />
-          </span>
+          {wrapUnreadBadge(
+            <CountBadge count={feed.unreadCount ?? 0} circle compact />,
+            'flex w-6 flex-shrink-0 justify-center'
+          )}
         </button>
         <button
           type="button"
@@ -1001,9 +1015,7 @@ export const Sidebar: React.FC = () => {
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-              <span className="flex w-11 flex-shrink-0 justify-center">
-                <CountBadge count={folderUnreadCount} square />
-              </span>
+              {wrapUnreadBadge(<CountBadge count={folderUnreadCount} square />)}
             </button>
           </div>
         </ContextMenu>
@@ -1109,7 +1121,8 @@ export const Sidebar: React.FC = () => {
             <button
               onClick={handleAllItemsClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-2 text-sm transition-colors',
+                centerUnreadBadges ? 'pl-3 pr-1.5' : 'px-3',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isAllItemsSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -1123,7 +1136,8 @@ export const Sidebar: React.FC = () => {
             <button
               onClick={handleUnreadClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-2 text-sm transition-colors',
+                centerUnreadBadges ? 'pl-3 pr-1.5' : 'px-3',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isUnreadSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -1132,15 +1146,14 @@ export const Sidebar: React.FC = () => {
             >
               <Mail className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myUnread')}</span>
-              <span className="flex w-11 flex-shrink-0 justify-center">
-                <CountBadge count={totalUnread} large />
-              </span>
+              {wrapUnreadBadge(<CountBadge count={totalUnread} large />)}
             </button>
 
             <button
               onClick={handleStarredClick}
               className={cn(
-                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md pl-3 pr-1.5 py-2 text-sm transition-colors',
+                'w-full max-w-full min-w-0 flex items-center gap-2 rounded-md py-2 text-sm transition-colors',
+                centerUnreadBadges ? 'pl-3 pr-1.5' : 'px-3',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
                 isStarredSelected
                   ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
@@ -1149,9 +1162,7 @@ export const Sidebar: React.FC = () => {
             >
               <Star className="w-4 h-4 flex-shrink-0" />
               <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.myStarred')}</span>
-              <span className="flex w-11 flex-shrink-0 justify-center">
-                <CountBadge count={starredCount} tone="starred" large />
-              </span>
+              {wrapUnreadBadge(<CountBadge count={starredCount} tone="starred" large />)}
             </button>
 
             {settings?.enableDailyDigest && (
