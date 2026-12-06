@@ -153,8 +153,6 @@ const Popup: React.FC = () => {
       .filter(entry => entry.torrents.length > 0);
 
     if (withTorrents.length === 0) {
-      setToolbarFeedback('none');
-      window.setTimeout(() => setToolbarFeedback(null), 2000);
       return;
     }
 
@@ -165,6 +163,8 @@ const Popup: React.FC = () => {
       }
     }
   };
+
+  const hasAnyTorrent = recentUnread.some(article => collectTorrents(article).length > 0);
 
   const handleOpenArticle = async (article: Article) => {
     if (article.link) {
@@ -238,7 +238,7 @@ const Popup: React.FC = () => {
             onClick={event => void handleDownloadAll(event)}
           >
             <Download className="h-4 w-4" />
-            下载全部
+            {hasAnyTorrent ? '下载全部' : '无附件'}
           </Button>
         </div>
       </div>

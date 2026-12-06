@@ -11,6 +11,7 @@ import {
   sanitizeTorrentFilename,
 } from '@/lib/chrome/torrent';
 import { cn } from '@/lib/utils';
+import { showDownloadToast } from '@/lib/chrome/download-toast';
 
 interface TorrentActionsProps {
   article: Article;
@@ -31,8 +32,6 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
   const magnet = article.magnets?.[0];
   const size = article.size ?? formatFileSize(torrents[0]?.length);
 
-  if (torrents.length === 0 && !magnet) return null;
-
   const handleCopy = async () => {
     if (!magnet) return;
     const ok = await copyText(magnet);
@@ -47,7 +46,7 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-      {torrents.length > 0 && (
+      {torrents.length > 0 ? (
         <div className="relative">
           <Button
             variant="ghost"
@@ -90,6 +89,14 @@ export const TorrentActions: React.FC<TorrentActionsProps> = ({ article }) => {
             </div>
           )}
         </div>
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => showDownloadToast(t('articleReader.noAttachmentDownload'))}
+        >
+          {t('articleReader.noAttachment')}
+        </Button>
       )}
 
       {magnet && (

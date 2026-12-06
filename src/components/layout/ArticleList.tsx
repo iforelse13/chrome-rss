@@ -20,7 +20,7 @@ import { ArticleContextMenu } from './ArticleContextMenu';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
 import { showProgressToast, showToast } from '@/lib/chrome/download-toast';
 import { shouldAutoMarkRead } from '@/lib/utils/auto-read';
-import { pickTorrentUrl } from '@/lib/chrome/torrent';
+import { collectTorrents } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
 
 export const ArticleList: React.FC = () => {
@@ -640,7 +640,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
 
   const hasSummary = !!article.summary?.text;
   // 列表里只做一个极轻量的种子标记，详细数据留给阅读器
-  const hasTorrent = !!pickTorrentUrl(article) || (article.magnets?.length ?? 0) > 0;
+  const hasTorrent = collectTorrents(article).length > 0;
   
   const description = article.description || article.content || '';
   const plainText = stripHtml(description);

@@ -211,6 +211,8 @@
     "openOriginal": "Open Original",
     "enableTranslation": "Translate",
     "downloadAttachment": "Download",
+    "noAttachment": "No attachment",
+    "noAttachmentDownload": "This article has no attachment or is not supported for download",
     "viewChinese": "Translated",
     "viewBilingual": "Bilingual",
     "qualityReasons": "Quality evidence",

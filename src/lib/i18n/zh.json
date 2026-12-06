@@ -211,6 +211,8 @@
     "openOriginal": "打开原文",
     "enableTranslation": "翻译",
     "downloadAttachment": "下载附件",
+    "noAttachment": "无附件",
+    "noAttachmentDownload": "当前文章无附件或暂未适配，无法下载",
     "viewChinese": "中文",
     "viewBilingual": "双语",
     "qualityReasons": "质量依据",
