@@ -705,9 +705,10 @@ export const ArticleReader: React.FC = () => {
         <div
           className={`mx-auto w-full px-6 py-6 ${CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'xwide']}`}
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center gap-5">
+            {/* 标题栏：标题与元信息独占一行，整体居中 */}
+            <div className="flex w-full flex-col items-center space-y-2 text-center">
+              <div className="flex items-center justify-center gap-3">
                 {!article.isRead && (
                   <span className="inline-flex items-center rounded-full bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">
                     {t('articleReader.unread')}
@@ -728,7 +729,7 @@ export const ArticleReader: React.FC = () => {
                   {article.title}
                 </p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
                 <div className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   <span>{formatRelativeTime(article.pubDate)}</span>
@@ -749,7 +750,8 @@ export const ArticleReader: React.FC = () => {
               </div>
             </div>
 
-            <div className="mx-auto flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 bg-white/60 p-1 dark:border-gray-700 dark:bg-gray-900/40">
+            {/* 按钮栏：单独一行，居中显示 */}
+            <div className="flex flex-wrap items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white/60 p-1 dark:border-gray-700 dark:bg-gray-900/40">
               {!settings?.enableTranslation && (
                 <Button
                   variant="ghost"

@@ -2,7 +2,7 @@ import { useTheme } from '@/lib/use-theme';
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useTranslation } from 'react-i18next';
-import { getSettings, updateSettings, POPUP_RECENT_SCAN_ARTICLES, POPUP_RECENT_TIME_WINDOW_DAYS } from '@/lib/storage/db';
+import { getSettings, updateSettings, getAllFeeds, updateFeed, POPUP_RECENT_SCAN_ARTICLES, POPUP_RECENT_TIME_WINDOW_DAYS } from '@/lib/storage/db';
 import type { AIProviderSettings, Settings } from '@/types';
 import type { AIBenchmarkCaseResponse, AIBenchmarkCaseResult, AIBenchmarkTask } from '@/types/messages';
 import { median, SUMMARY_BENCHMARK_SAMPLES, TRANSLATION_BENCHMARK_SAMPLES } from '@/lib/ai/benchmark';
@@ -40,6 +40,7 @@ const Options: React.FC = () => {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState<SettingsSection>(() => HASH_TO_SECTION[window.location.hash] || 'general');
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [fullContentFeeds, setFullContentFeeds] = useState<{ id: string; title: string; url: string }[]>([]);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [benchmarkMode, setBenchmarkMode] = useState<'quick' | 'standard'>('quick');
@@ -64,9 +65,25 @@ const Options: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  const loadFullContentFeeds = async () => {
+    const feeds = await getAllFeeds();
+    setFullContentFeeds(
+      feeds
+        .filter(feed => feed.fullContentFetch)
+        .map(feed => ({ id: feed.id, title: feed.title, url: feed.url }))
+    );
+  };
+
+  /** 从白名单里移除某个订阅源：关闭它的自动获取全文 */
+  const toggleFullContentFeed = async (feedId: string) => {
+    await updateFeed(feedId, { fullContentFetch: false });
+    await loadFullContentFeeds();
+  };
+
   const loadSettings = async () => {
     const loaded = await getSettings();
     setSettings(loaded);
+    await loadFullContentFeeds();
     // Sync i18next with the persisted language preference
     if (loaded.language && loaded.language !== i18n.language) {
       i18n.changeLanguage(loaded.language);
@@ -337,6 +354,9 @@ const Options: React.FC = () => {
 
           {activeSection === 'feeds-storage' && (
             <>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {t('settings.defaultSettingsTitle')}
+          </h2>
 
           {/* Update Interval */}
           <div>
@@ -359,6 +379,44 @@ const Options: React.FC = () => {
               {t('settings.updateIntervalDesc')}
             </p>
           </div>
+
+          {/* Max Articles Per Feed */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {t('settings.maxArticlesPerFeed')}
+            </label>
+            <Input
+              type="number"
+              min="50"
+              max="1000"
+              value={settings.maxArticlesPerFeed}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  maxArticlesPerFeed: parseInt(e.target.value),
+                })
+              }
+            />
+          </div>
+
+          {/* Article Retention */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {t('settings.articleRetentionDays')}
+            </label>
+            <Input
+              type="number"
+              min="1"
+              max="365"
+              value={settings.articleRetentionDays}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  articleRetentionDays: parseInt(e.target.value),
+                })
+              }
+            />
+          </div>
             </>
           )}
 
@@ -380,6 +438,11 @@ const Options: React.FC = () => {
 
           {activeSection === 'feeds-storage' && (
             <>
+          <div className="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {t('settings.fullContentTitle')}
+          </h2>
+
           {/* Auto Fetch Full Content */}
           <div className="flex items-center justify-between">
             <div>
@@ -420,42 +483,40 @@ const Options: React.FC = () => {
             />
           </div>
 
-          {/* Max Articles Per Feed */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              {t('settings.maxArticlesPerFeed')}
-            </label>
-            <Input
-              type="number"
-              min="50"
-              max="1000"
-              value={settings.maxArticlesPerFeed}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  maxArticlesPerFeed: parseInt(e.target.value),
-                })
-              }
-            />
+          {/* 获取全文白名单 */}
+          <div className="mt-6">
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {t('settings.fullContentWhitelistTitle')}
+            </h3>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {t('settings.fullContentWhitelistDesc')}
+            </p>
+            {fullContentFeeds.length === 0 ? (
+              <p className="mt-3 rounded-lg border border-dashed border-gray-300 p-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                {t('settings.fullContentWhitelistEmpty')}
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {fullContentFeeds.map(feed => (
+                  <li
+                    key={feed.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm text-gray-700 dark:text-gray-300">
+                      {feed.title || feed.url}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void toggleFullContentFeed(feed.id)}
+                      className="shrink-0 text-xs text-red-600 hover:underline dark:text-red-400"
+                    >
+                      {t('settings.fullContentWhitelistRemove')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-
-          {/* Article Retention */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              {t('settings.articleRetentionDays')}
-            </label>
-            <Input
-              type="number"
-              min="1"
-              max="365"
-              value={settings.articleRetentionDays}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  articleRetentionDays: parseInt(e.target.value),
-                })
-              }
-            />
           </div>
 
             </>
