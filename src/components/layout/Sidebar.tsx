@@ -87,6 +87,35 @@ function CountBadge({
   );
 }
 
+/**
+ * 订阅源图标。
+ *
+ * favicon 是后台用 HEAD 探测后拼出来的地址，可能 404、被防盗链拦掉或
+ * 本身不是图片；此时必须回退成 RSS 图标，否则那一行会留下空白，
+ * 文字也会顶到本该放图标的位置。
+ */
+function FeedIcon({ feed }: { feed: Feed }) {
+  const [failed, setFailed] = useState(false);
+
+  // 换成别的订阅源（同一个组件复用）时要重置失败状态
+  useEffect(() => {
+    setFailed(false);
+  }, [feed.favicon]);
+
+  if (!feed.favicon || failed) {
+    return <Rss className="w-4 h-4 flex-shrink-0" />;
+  }
+
+  return (
+    <img
+      src={feed.favicon}
+      alt=""
+      className="w-4 h-4 flex-shrink-0"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function UnreadActionBadge({
   count,
   center,
@@ -780,11 +809,8 @@ export const Sidebar: React.FC = () => {
     setDropTarget(null);
   };
 
-  /**
-   * 画布级别的 dragleave：指针在子元素之间移动时也会触发，
-   * 只有真正离开整个画布才清空高亮，避免拖拽时提示闪烁。
-   */
-  const handleCanvasDragLeave = (e: React.DragEvent) => {
+  /** 投放区内部的 dragleave：只在真正离开该区域时清空高亮 */
+  const handleZoneDragLeave = (e: React.DragEvent) => {
     const next = e.relatedTarget;
     if (next instanceof Node && e.currentTarget.contains(next)) return;
     setDropTarget(null);
@@ -986,25 +1012,7 @@ export const Sidebar: React.FC = () => {
             dragging?.type === 'feed' && dragging.id === feed.id && 'cursor-grabbing opacity-80'
           )}
         >
-          {feed.favicon ? (
-            <img
-              src={feed.favicon}
-              alt=""
-              className="w-4 h-4 flex-shrink-0"
-              onError={event => {
-                // favicon 失效时隐藏，让下面兜底的 RSS 图标显示出来，
-                // 否则会出现「有的订阅源前面没有图标」的空位
-                event.currentTarget.style.display = 'none';
-                const fallback = event.currentTarget.nextElementSibling;
-                if (fallback instanceof HTMLElement) fallback.style.display = '';
-              }}
-            />
-          ) : (
-            <Rss className="w-4 h-4 flex-shrink-0" />
-          )}
-          {feed.favicon && (
-            <Rss className="w-4 h-4 flex-shrink-0" style={{ display: 'none' }} />
-          )}
+          <FeedIcon feed={feed} />
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
           <UnreadActionBadge
             count={feed.unreadCount ?? 0}
@@ -1254,11 +1262,37 @@ export const Sidebar: React.FC = () => {
   };
 
   // 未分类的标题行：粘性小标签，不再作为唯一的投放目标
+  // 未分类标题行（只在有未分类订阅源时出现）
   const rootDropZone = rootFeeds.length > 0 ? (
     <div className="px-3 pb-1 pt-2 text-xs font-medium text-gray-500 dark:text-gray-400">
       {t('sidebar.uncategorized')}
     </div>
   ) : null;
+
+  /**
+   * 底部空白投放区：只占列表下方的剩余空间，不覆盖整个侧栏。
+   * 拖拽悬停时显示虚线框，松手即把订阅源移到根级（未分类）。
+   */
+  const bottomDropZone = (
+    <div
+      data-root-drop-zone="true"
+      onDragOver={e => handleDragOver(e, { type: 'root' })}
+      onDragLeave={handleZoneDragLeave}
+      onDrop={e => void handleDrop(e, { type: 'root' })}
+      className={cn(
+        'mt-1 min-h-[48px] flex-1 rounded-md border-2 border-dashed transition-colors',
+        dropTarget?.type === 'root'
+          ? 'border-primary-500 bg-primary-50/60 dark:bg-primary-900/20'
+          : 'border-transparent'
+      )}
+    >
+      {dropTarget?.type === 'root' && (
+        <div className="flex h-full items-center justify-center text-xs text-primary-600 dark:text-primary-400">
+          {t('sidebar.dropToUncategorized')}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="h-full w-full max-w-full min-w-0 overflow-hidden flex flex-col">
@@ -1295,23 +1329,8 @@ export const Sidebar: React.FC = () => {
         </div>
       </div>
 
-        <div
-          className={cn(
-            'w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-            // 拖到侧栏任意空白处都视为「移到未分类」
-            dropTarget?.type === 'root' &&
-              'ring-2 ring-inset ring-primary-400/60 bg-primary-50/40 dark:bg-primary-900/10'
-          )}
-          onDragOver={e => handleDragOver(e, { type: 'root' })}
-          onDragLeave={handleCanvasDragLeave}
-          onDrop={e => {
-            // 只有真正落在空白画布上才算「移到未分类」，
-            // 落在订阅源/文件夹行上的拖放由它们自己处理（stopPropagation）
-            if (e.target instanceof Element && e.target.closest('[data-drag-item="true"]')) return;
-            void handleDrop(e, { type: 'root' });
-          }}
-        >
-        <div className="w-full overflow-x-hidden space-y-3 p-2">
+        <div className="w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex min-h-full w-full flex-col gap-3 overflow-x-hidden p-2">
           <div className="w-full max-w-full rounded-lg bg-white/80 dark:bg-gray-800/80 p-1.5 space-y-0.5 shadow-sm">
             <button
               onClick={handleAllItemsClick}
@@ -1383,6 +1402,8 @@ export const Sidebar: React.FC = () => {
             {rootDropZone}
             {rootFeeds.map(feed => renderFeedItem(feed))}
           </div>
+
+            {bottomDropZone}
         </div>
         </div>
 
