@@ -136,6 +136,10 @@ export const Sidebar: React.FC = () => {
     () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
     [feeds]
   );
+  const feedUnreadById = useMemo(
+    () => new Map(feeds.map(feed => [feed.id, feed.unreadCount || 0])),
+    [feeds]
+  );
 
   // 侧栏按 parentId 组织成树，支持多层嵌套
   const folderTree = useMemo(() => buildFolderTree(orderedFolders), [orderedFolders]);
@@ -254,6 +258,7 @@ export const Sidebar: React.FC = () => {
       selectedFeedId: undefined,
       selectedArticleId: undefined,
       specialView: undefined,
+      filterBy: 'all',
     });
   };
 
@@ -876,6 +881,10 @@ export const Sidebar: React.FC = () => {
       : undefined;
     const tint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
     const folderFeedIdsForNode = folderFeedIds.get(folder.id) ?? [];
+    const folderUnreadCount = folderFeedIdsForNode.reduce(
+      (sum, feedId) => sum + (feedUnreadById.get(feedId) || 0),
+      0
+    );
     const isFolderMultiSelected =
       selectedFolderIds.has(folder.id) ||
       (folderFeedIdsForNode.length > 0 &&
@@ -993,7 +1002,7 @@ export const Sidebar: React.FC = () => {
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
               <CountBadge
-                count={folderFeeds.reduce((s, f) => s + (f.unreadCount || 0), 0)}
+                count={folderUnreadCount}
                 square
               />
             </button>

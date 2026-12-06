@@ -280,6 +280,23 @@ export async function getFeedsByFolder(folderId?: string): Promise<Feed[]> {
   return await db.feeds.where('folderId').equals(folderId).toArray();
 }
 
+/** 返回文件夹及其所有子文件夹里的订阅源。 */
+export async function getFeedsByFolderTree(folderId: string): Promise<Feed[]> {
+  const folders = await db.folders.toArray();
+  const folderIds = new Set<string>([folderId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const folder of folders) {
+      if (folder.parentId && folderIds.has(folder.parentId) && !folderIds.has(folder.id)) {
+        folderIds.add(folder.id);
+        grew = true;
+      }
+    }
+  }
+  return db.feeds.filter(feed => !!feed.folderId && folderIds.has(feed.folderId)).toArray();
+}
+
 // Article operations
 export async function addArticles(articles: Omit<Article, 'id' | 'createdAt'>[]): Promise<void> {
   const now = Date.now();

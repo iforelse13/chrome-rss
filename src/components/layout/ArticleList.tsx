@@ -7,7 +7,7 @@ import {
   db,
   getArticlesByFeed,
   getArticlesByFeedIds,
-  getFeedsByFolder,
+  getFeedsByFolderTree,
   bulkUpdateArticlesReadStatus,
   markArticleAsRead as persistReadStatus,
 } from '@/lib/storage/db';
@@ -226,7 +226,7 @@ export const ArticleList: React.FC = () => {
       if (uiState.selectedFeedId) {
         list = await getArticlesByFeed(uiState.selectedFeedId, { unreadOnly: uiState.filterBy === 'unread' });
       } else if (uiState.selectedFolderId) {
-        const folderFeeds = await getFeedsByFolder(uiState.selectedFolderId);
+        const folderFeeds = await getFeedsByFolderTree(uiState.selectedFolderId);
         list = await getArticlesByFeedIds(folderFeeds.map(feed => feed.id), {
           unreadOnly: uiState.filterBy === 'unread', starredOnly: uiState.filterBy === 'starred',
         });
