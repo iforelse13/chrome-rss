@@ -205,7 +205,16 @@ export class FeedFetcher {
     }
   }
 
-  async subscribe(url: string, folderId?: string, fallback?: { title: string; htmlUrl?: string }) {
+  async subscribe(
+    url: string,
+    folderId?: string,
+    fallback?: {
+      title?: string;
+      htmlUrl?: string;
+      fullContentFetch?: boolean;
+      updateInterval?: number;
+    }
+  ) {
     const fetched = await this.fetchFeed(url);
     // 新增订阅时没人带条件头，理论上不会有 304；真遇到就当失败，
     // 否则会静默加一个空 feed 进去
@@ -220,11 +229,13 @@ export class FeedFetcher {
         url,
         folderId,
         favicon,
-        title: rss.title || fallback?.title || url,
+        // 用户显式命名的优先级高于 RSS 自带标题；OPML 导入也靠这个保留自定义名称
+        title: fallback?.title?.trim() || rss.title || url,
         description: rss.description,
         link: rss.link || fallback?.htmlUrl,
+        fullContentFetch: fallback?.fullContentFetch ?? false,
         // 0 = 跟随全局默认间隔，之后改设置里的默认值时新订阅会自动跟着变
-        updateInterval: 0,
+        updateInterval: fallback?.updateInterval ?? 0,
         lastFetchTime: Date.now(),
         lastFetchStatus: 'success',
         unreadCount: 0,
