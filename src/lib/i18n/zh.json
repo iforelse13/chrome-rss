@@ -98,7 +98,9 @@
     "popupUnreadModeDesc": "控制扩展弹窗展示哪些未读文章。选「全部」列出一条不漏；「按时间」只看最近 {{days}} 天内发布的；「按篇数」只看最近发布的 {{count}} 篇（不受时间限制）。后两种若范围内恰好都已读会显示空列表。",
     "popupUnreadModeAll": "全部未读",
     "popupUnreadModeTime": "按时间（最近 {{days}} 天）",
-    "popupUnreadModeCount": "按篇数（最近 {{count}} 篇）"
+    "popupUnreadModeCount": "按篇数（最近 {{count}} 篇）",
+    "popupRecentCount": "按篇数时扫描的文章数",
+    "popupRecentCountDesc": "只统计最近这么多篇文章里的未读，按篇数而非时间。"
   },
   "sidebar": {
     "feeds": "订阅源",
@@ -136,6 +138,9 @@
     "deleteFolderFailed": "删除文件夹失败，请稍后重试",
     "pin": "置顶",
     "unpin": "取消置顶",
+    "markAllRead": "全部已读",
+    "markAllUnread": "全部未读",
+    "undo": "撤回",
     "addSubfolder": "新建子文件夹",
     "refreshFolderFeeds": "刷新文件夹内订阅源",
     "expand": "展开",

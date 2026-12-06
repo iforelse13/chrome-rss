@@ -635,15 +635,41 @@ const Options: React.FC = () => {
                     {t('settings.popupUnreadModeTime', { days: POPUP_RECENT_TIME_WINDOW_DAYS })}
                   </option>
                   <option value="count">
-                    {t('settings.popupUnreadModeCount', { count: POPUP_RECENT_SCAN_ARTICLES })}
+                    {t('settings.popupUnreadModeCount', {
+                      count: settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES,
+                    })}
                   </option>
                 </select>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   {t('settings.popupUnreadModeDesc', {
                     days: POPUP_RECENT_TIME_WINDOW_DAYS,
-                    count: POPUP_RECENT_SCAN_ARTICLES,
+                    count: settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES,
                   })}
                 </p>
+                {settings.popupUnreadMode === 'count' && (
+                  <div className="mt-3">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      {t('settings.popupRecentCount')}
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES}
+                      onChange={e =>
+                        setSettings({
+                          ...settings,
+                          popupRecentCount: Math.max(
+                            1,
+                            Number.parseInt(e.target.value, 10) || 1
+                          ),
+                        })
+                      }
+                    />
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {t('settings.popupRecentCountDesc')}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

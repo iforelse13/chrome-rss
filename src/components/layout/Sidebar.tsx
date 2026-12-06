@@ -1,21 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw, Palette } from 'lucide-react';
+import { Rss, Star, Pin, Trash2, Folder, ChevronRight, ChevronDown, Plus, FolderPlus, Newspaper, Pencil, Filter, Mail, RefreshCw, Palette, CheckCheck, MailOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
-import type { Feed, Folder as FolderType } from '@/types';
+import type { Article, Feed, Folder as FolderType } from '@/types';
 import {
   updateFeedSortOrders,
   db,
   deleteFeed,
+  getArticlesByFeed,
+  getArticlesByFeedIds,
+  getFeedsByFolderTree,
+  bulkUpdateArticlesReadStatus,
   recalcAllFeedUnreadCounts,
   toggleFeedPin,
 } from '@/lib/storage/db';
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 import { buildFolderTree, type FolderTreeNode } from '@/lib/utils/folder-tree';
-import { subscribeArticleUpdated } from '@/lib/events/articles';
+import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
 import { showProgressToast, showToast } from '@/lib/chrome/download-toast';
 import { AddFolderDialog } from '@/components/feed/AddFolderDialog';
 import { AddFeedDialog } from '@/components/feed/AddFeedDialog';
@@ -80,6 +84,110 @@ function CountBadge({
     >
       {count}
     </span>
+  );
+}
+
+function UnreadActionBadge({
+  count,
+  center,
+  onMarkAllRead,
+  onMarkAllUnread,
+}: {
+  count: number;
+  center: boolean;
+  onMarkAllRead: () => Promise<(() => Promise<void>) | undefined>;
+  onMarkAllUnread: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [undo, setUndo] = useState<(() => Promise<void>) | undefined>();
+  const [busy, setBusy] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+  }, []);
+
+  const run = async (action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMarkRead = () => run(async () => {
+    const undoAction = await onMarkAllRead();
+    if (!undoAction) return;
+    setUndo(() => undoAction);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setUndo(undefined);
+      timerRef.current = null;
+    }, 3000);
+  });
+
+  const handleUndo = () => run(async () => {
+    const action = undo;
+    setUndo(undefined);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    if (action) await action();
+  });
+
+  return (
+    <div
+      className={cn(
+        'group/unread relative flex flex-shrink-0 items-center justify-center',
+        center ? 'w-11' : 'w-6'
+      )}
+    >
+      {undo ? (
+        <button
+          type="button"
+          onClick={e => {
+            e.stopPropagation();
+            void handleUndo();
+          }}
+          className="rounded px-1 py-0.5 text-[10px] font-medium text-primary-700 hover:bg-primary-100 dark:text-primary-300 dark:hover:bg-primary-900/30"
+          title={t('sidebar.undo')}
+        >
+          {t('sidebar.undo')}
+        </button>
+      ) : count > 0 ? (
+        <>
+          <CountBadge count={count} circle compact />
+          <button
+            type="button"
+            onClick={e => {
+              e.stopPropagation();
+              void handleMarkRead();
+            }}
+            disabled={busy}
+            className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity group-hover/unread:opacity-100 pointer-events-none group-hover/unread:pointer-events-auto"
+            title={t('sidebar.markAllRead')}
+            aria-label={t('sidebar.markAllRead')}
+          >
+            <CheckCheck className="h-4 w-4 text-primary-600" />
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={e => {
+            e.stopPropagation();
+            void run(onMarkAllUnread);
+          }}
+          disabled={busy}
+          className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity pointer-events-none group-hover/unread:pointer-events-auto group-hover/unread:opacity-100"
+          title={t('sidebar.markAllUnread')}
+          aria-label={t('sidebar.markAllUnread')}
+        >
+          <MailOpen className="h-4 w-4 text-gray-500" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -500,6 +608,49 @@ export const Sidebar: React.FC = () => {
     await loadFeeds();
   };
 
+  const setArticlesReadState = async (
+    articles: Article[],
+    isRead: boolean
+  ): Promise<(() => Promise<void>) | undefined> => {
+    const changed = articles.filter(article => article.isRead !== isRead);
+    if (changed.length === 0) return undefined;
+
+    const timestamp = Date.now();
+    await bulkUpdateArticlesReadStatus(changed, isRead);
+    changed.forEach(article => {
+      emitArticleUpdated(
+        article.id,
+        { isRead, readAt: isRead ? timestamp : undefined },
+        { isRead: article.isRead }
+      );
+    });
+    await loadFeeds();
+
+    return async () => {
+      const previousReadState = !isRead;
+      await bulkUpdateArticlesReadStatus(changed, previousReadState);
+      changed.forEach(article => {
+        emitArticleUpdated(
+          article.id,
+          { isRead: previousReadState, readAt: previousReadState ? Date.now() : undefined },
+          { isRead }
+        );
+      });
+      await loadFeeds();
+    };
+  };
+
+  const markFeedAllRead = async (feedId: string, isRead: boolean) => {
+    const articles = await getArticlesByFeed(feedId);
+    return setArticlesReadState(articles, isRead);
+  };
+
+  const markFolderAllRead = async (folderId: string, isRead: boolean) => {
+    const folderFeeds = await getFeedsByFolderTree(folderId);
+    const articles = await getArticlesByFeedIds(folderFeeds.map(feed => feed.id));
+    return setArticlesReadState(articles, isRead);
+  };
+
   const handleRefreshFeed = (feedId: string, feedTitle: string) => {
     const dismissProgress = showProgressToast(
       t('toolbar.refreshProgress', { current: 0, total: 1 })
@@ -827,10 +978,14 @@ export const Sidebar: React.FC = () => {
             <Rss className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          {wrapUnreadBadge(
-            <CountBadge count={feed.unreadCount ?? 0} circle compact />,
-            'flex w-6 flex-shrink-0 justify-center'
-          )}
+          <UnreadActionBadge
+            count={feed.unreadCount ?? 0}
+            center={centerUnreadBadges}
+            onMarkAllRead={() => markFeedAllRead(feed.id, true)}
+            onMarkAllUnread={async () => {
+              await markFeedAllRead(feed.id, false);
+            }}
+          />
         </button>
         <button
           type="button"
@@ -1015,7 +1170,14 @@ export const Sidebar: React.FC = () => {
             >
               <Folder className="w-4 h-4 flex-shrink-0 text-gray-700 dark:text-gray-300" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-              {wrapUnreadBadge(<CountBadge count={folderUnreadCount} square />)}
+              <UnreadActionBadge
+                count={folderUnreadCount}
+                center={centerUnreadBadges}
+                onMarkAllRead={() => markFolderAllRead(folder.id, true)}
+                onMarkAllUnread={async () => {
+                  await markFolderAllRead(folder.id, false);
+                }}
+              />
             </button>
           </div>
         </ContextMenu>

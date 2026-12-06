@@ -331,6 +331,8 @@ export interface Settings {
    * - 'count' 最近若干篇文章里的未读
    */
   popupUnreadMode: 'all' | 'time' | 'count';
+  /** count 模式下扫描的最近文章篇数 */
+  popupRecentCount: number;
 }
 
 // RSS Feed types

@@ -98,7 +98,9 @@
     "popupUnreadModeDesc": "Which unread articles the extension popup shows. \"All\" lists every unread item; \"By time\" only the last {{days}} days; \"By count\" only the {{count}} most recent articles regardless of age. The latter two show an empty list if everything in range is already read.",
     "popupUnreadModeAll": "All unread",
     "popupUnreadModeTime": "By time (last {{days}} days)",
-    "popupUnreadModeCount": "By count (last {{count}} articles)"
+    "popupUnreadModeCount": "By count (last {{count}} articles)",
+    "popupRecentCount": "Articles to scan in count mode",
+    "popupRecentCountDesc": "Count unread articles within the latest N articles, regardless of time."
   },
   "sidebar": {
     "feeds": "Feeds",
@@ -136,6 +138,9 @@
     "deleteFolderFailed": "Failed to delete folder, please try again later",
     "pin": "Pin to top",
     "unpin": "Unpin",
+    "markAllRead": "Mark all read",
+    "markAllUnread": "Mark all unread",
+    "undo": "Undo",
     "addSubfolder": "New subfolder",
     "refreshFolderFeeds": "Refresh feeds in folder",
     "expand": "Expand",

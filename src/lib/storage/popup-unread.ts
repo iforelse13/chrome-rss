@@ -28,13 +28,14 @@ export const POPUP_RECENT_TIME_WINDOW_DAYS = 7;
 export function filterPopupUnreadCandidates(
   articles: Article[],
   mode: PopupUnreadMode,
-  now: number
+  now: number,
+  recentCount = POPUP_RECENT_SCAN_ARTICLES
 ): Article[] {
   // 先按时间倒序，后续各模式都依赖这个顺序
   const sorted = [...articles].sort((a, b) => b.pubDate - a.pubDate);
 
   if (mode === 'count') {
-    return sorted.slice(0, POPUP_RECENT_SCAN_ARTICLES).filter(a => !a.isRead);
+    return sorted.slice(0, recentCount).filter(a => !a.isRead);
   }
 
   if (mode === 'time') {

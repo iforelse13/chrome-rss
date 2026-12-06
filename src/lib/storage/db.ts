@@ -122,6 +122,7 @@ const defaultSettings = {
   articleTitleLines: 3 as const,
   articleExcerptLines: 1 as const,
   popupUnreadMode: 'all' as const,
+  popupRecentCount: POPUP_RECENT_SCAN_ARTICLES,
 };
 
 function normalizeProviderId(value: unknown, fallback: string, usedIds: Set<string>): string {
@@ -175,6 +176,12 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
       partial.popupUnreadMode === 'count'
         ? partial.popupUnreadMode
         : defaultSettings.popupUnreadMode,
+    popupRecentCount:
+      typeof partial.popupRecentCount === 'number' &&
+      Number.isFinite(partial.popupRecentCount) &&
+      partial.popupRecentCount > 0
+        ? Math.round(partial.popupRecentCount)
+        : defaultSettings.popupRecentCount,
     // 全局默认间隔：0/负数/NaN 视为「未设置」，回退到内置默认，
     // 否则后台调度会把所有 feed 都当成永远到期或永远不到期
     defaultUpdateInterval: isPositiveInterval(partial.defaultUpdateInterval)
@@ -454,7 +461,8 @@ export async function searchArticles(query: string): Promise<Article[]> {
  */
 export async function getPopupUnreadArticles(
   limit: number,
-  mode: PopupUnreadMode = 'all'
+  mode: PopupUnreadMode = 'all',
+  recentCount = POPUP_RECENT_SCAN_ARTICLES
 ): Promise<Article[]> {
   if (limit <= 0) return [];
 
@@ -471,8 +479,8 @@ export async function getPopupUnreadArticles(
 
   if (mode === 'count') {
     // 只扫最近 N 篇，因此需要先按时间取这批再筛未读
-    const recent = await db.articles.orderBy('pubDate').reverse().limit(POPUP_RECENT_SCAN_ARTICLES).toArray();
-    return filterPopupUnreadCandidates(recent, 'count', now).slice(0, limit);
+    const recent = await db.articles.orderBy('pubDate').reverse().limit(recentCount).toArray();
+    return filterPopupUnreadCandidates(recent, 'count', now, recentCount).slice(0, limit);
   }
 
   // all：全部未读，取够 limit 即停

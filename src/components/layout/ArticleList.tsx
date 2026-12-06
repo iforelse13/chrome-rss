@@ -160,7 +160,10 @@ export const ArticleList: React.FC = () => {
         });
 
         if (!affected) {
-          if (uiState.filterBy === 'starred' && updates.isStarred) {
+          if (
+            (uiState.filterBy === 'starred' && updates.isStarred) ||
+            (uiState.filterBy === 'unread' && updates.isRead === false)
+          ) {
             loadArticles();
           }
           return prev;

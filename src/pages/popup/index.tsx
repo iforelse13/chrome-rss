@@ -41,14 +41,16 @@ const Popup: React.FC = () => {
     // 并行加载数据，减少等待时间
     const settings = await getSettings();
     const mode = settings.popupUnreadMode ?? 'all';
+    const recentCount = settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES;
     setUnreadMode(mode);
 
     const [feeds, articles] = await Promise.all([
       db.feeds.toArray(),
       // all/time 不截断，count 模式的范围本身就是最近 50 篇文章
       getPopupUnreadArticles(
-        mode === 'count' ? POPUP_RECENT_SCAN_ARTICLES : Number.MAX_SAFE_INTEGER,
-        mode
+        mode === 'count' ? recentCount : Number.MAX_SAFE_INTEGER,
+        mode,
+        recentCount
       ),
     ]);
 
