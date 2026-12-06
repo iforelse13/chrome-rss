@@ -9,6 +9,7 @@ import {
   getSettings,
   markArticleAsRead,
   POPUP_RECENT_SCAN_ARTICLES,
+  POPUP_RECENT_TIME_WINDOW_DAYS,
   recalcFeedUnreadCount,
 } from '@/lib/storage/db';
 import type { Article } from '@/types';
@@ -42,15 +43,17 @@ const Popup: React.FC = () => {
     const settings = await getSettings();
     const mode = settings.popupUnreadMode ?? 'all';
     const recentCount = settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES;
+    const recentDays = settings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS;
     setUnreadMode(mode);
 
     const [feeds, articles] = await Promise.all([
       db.feeds.toArray(),
-      // all/time 不截断，count 模式的范围本身就是最近 50 篇文章
+      // all/time 不截断；count/time 的扫描范围由用户设置
       getPopupUnreadArticles(
-        mode === 'count' ? recentCount : Number.MAX_SAFE_INTEGER,
+        mode === 'all' ? Number.MAX_SAFE_INTEGER : mode === 'count' ? recentCount : Number.MAX_SAFE_INTEGER,
         mode,
-        recentCount
+        recentCount,
+        recentDays
       ),
     ]);
 

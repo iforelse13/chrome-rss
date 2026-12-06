@@ -100,7 +100,9 @@
     "popupUnreadModeTime": "By time (last {{days}} days)",
     "popupUnreadModeCount": "By count (last {{count}} articles)",
     "popupRecentCount": "Articles to scan in count mode",
-    "popupRecentCountDesc": "Count unread articles within the latest N articles, regardless of time."
+    "popupRecentCountDesc": "Count unread articles within the latest N articles, regardless of time.",
+    "popupRecentDays": "Days to look back in time mode",
+    "popupRecentDaysDesc": "Only count unread articles published within the last N days."
   },
   "sidebar": {
     "feeds": "Feeds",

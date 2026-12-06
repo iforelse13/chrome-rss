@@ -632,7 +632,9 @@ const Options: React.FC = () => {
                 >
                   <option value="all">{t('settings.popupUnreadModeAll')}</option>
                   <option value="time">
-                    {t('settings.popupUnreadModeTime', { days: POPUP_RECENT_TIME_WINDOW_DAYS })}
+                    {t('settings.popupUnreadModeTime', {
+                      days: settings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS,
+                    })}
                   </option>
                   <option value="count">
                     {t('settings.popupUnreadModeCount', {
@@ -642,10 +644,34 @@ const Options: React.FC = () => {
                 </select>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   {t('settings.popupUnreadModeDesc', {
-                    days: POPUP_RECENT_TIME_WINDOW_DAYS,
+                    days: settings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS,
                     count: settings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES,
                   })}
                 </p>
+                {settings.popupUnreadMode === 'time' && (
+                  <div className="mt-3">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      {t('settings.popupRecentDays')}
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={settings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS}
+                      onChange={e =>
+                        setSettings({
+                          ...settings,
+                          popupRecentDays: Math.max(
+                            1,
+                            Number.parseInt(e.target.value, 10) || 1
+                          ),
+                        })
+                      }
+                    />
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {t('settings.popupRecentDaysDesc')}
+                    </p>
+                  </div>
+                )}
                 {settings.popupUnreadMode === 'count' && (
                   <div className="mt-3">
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

@@ -333,6 +333,8 @@ export interface Settings {
   popupUnreadMode: 'all' | 'time' | 'count';
   /** count 模式下扫描的最近文章篇数 */
   popupRecentCount: number;
+  /** time 模式下回溯的天数 */
+  popupRecentDays: number;
 }
 
 // RSS Feed types

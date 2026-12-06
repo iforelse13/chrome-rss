@@ -100,7 +100,9 @@
     "popupUnreadModeTime": "按时间（最近 {{days}} 天）",
     "popupUnreadModeCount": "按篇数（最近 {{count}} 篇）",
     "popupRecentCount": "按篇数时扫描的文章数",
-    "popupRecentCountDesc": "只统计最近这么多篇文章里的未读，按篇数而非时间。"
+    "popupRecentCountDesc": "只统计最近这么多篇文章里的未读，按篇数而非时间。",
+    "popupRecentDays": "按时间时回溯的天数",
+    "popupRecentDaysDesc": "只统计最近这么多天内发布的未读文章。"
   },
   "sidebar": {
     "feeds": "订阅源",

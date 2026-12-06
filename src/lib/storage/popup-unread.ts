@@ -29,7 +29,8 @@ export function filterPopupUnreadCandidates(
   articles: Article[],
   mode: PopupUnreadMode,
   now: number,
-  recentCount = POPUP_RECENT_SCAN_ARTICLES
+  recentCount = POPUP_RECENT_SCAN_ARTICLES,
+  recentDays = POPUP_RECENT_TIME_WINDOW_DAYS
 ): Article[] {
   // 先按时间倒序，后续各模式都依赖这个顺序
   const sorted = [...articles].sort((a, b) => b.pubDate - a.pubDate);
@@ -39,7 +40,7 @@ export function filterPopupUnreadCandidates(
   }
 
   if (mode === 'time') {
-    const cutoff = now - POPUP_RECENT_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    const cutoff = now - recentDays * 24 * 60 * 60 * 1000;
     return sorted.filter(a => !a.isRead && a.pubDate >= cutoff);
   }
 

@@ -123,6 +123,7 @@ const defaultSettings = {
   articleExcerptLines: 1 as const,
   popupUnreadMode: 'all' as const,
   popupRecentCount: POPUP_RECENT_SCAN_ARTICLES,
+  popupRecentDays: POPUP_RECENT_TIME_WINDOW_DAYS,
 };
 
 function normalizeProviderId(value: unknown, fallback: string, usedIds: Set<string>): string {
@@ -182,6 +183,12 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
       partial.popupRecentCount > 0
         ? Math.round(partial.popupRecentCount)
         : defaultSettings.popupRecentCount,
+    popupRecentDays:
+      typeof partial.popupRecentDays === 'number' &&
+      Number.isFinite(partial.popupRecentDays) &&
+      partial.popupRecentDays > 0
+        ? Math.round(partial.popupRecentDays)
+        : defaultSettings.popupRecentDays,
     // 全局默认间隔：0/负数/NaN 视为「未设置」，回退到内置默认，
     // 否则后台调度会把所有 feed 都当成永远到期或永远不到期
     defaultUpdateInterval: isPositiveInterval(partial.defaultUpdateInterval)
@@ -462,19 +469,20 @@ export async function searchArticles(query: string): Promise<Article[]> {
 export async function getPopupUnreadArticles(
   limit: number,
   mode: PopupUnreadMode = 'all',
-  recentCount = POPUP_RECENT_SCAN_ARTICLES
+  recentCount = POPUP_RECENT_SCAN_ARTICLES,
+  recentDays = POPUP_RECENT_TIME_WINDOW_DAYS
 ): Promise<Article[]> {
   if (limit <= 0) return [];
 
   const now = Date.now();
 
   if (mode === 'time') {
-    const cutoff = now - POPUP_RECENT_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    const cutoff = now - recentDays * 24 * 60 * 60 * 1000;
     const windowed = await db.articles
       .where('pubDate')
       .aboveOrEqual(cutoff)
       .toArray();
-    return filterPopupUnreadCandidates(windowed, 'time', now).slice(0, limit);
+    return filterPopupUnreadCandidates(windowed, 'time', now, recentCount, recentDays).slice(0, limit);
   }
 
   if (mode === 'count') {
