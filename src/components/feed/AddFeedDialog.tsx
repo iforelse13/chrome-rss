@@ -413,15 +413,31 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
                 ))}
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRows(prev => [...prev, createRow()])}
-                className="w-full"
-              >
-                <Plus className="mr-1 h-4 w-4" />
-                {t('addFeed.batchAddRow')}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRows(prev => [...prev, createRow()])}
+                  className="flex-1"
+                >
+                  <Plus className="mr-1 h-4 w-4" />
+                  {t('addFeed.batchAddRow')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setRows([createRow()]);
+                    setBatchResult(null);
+                    setError('');
+                  }}
+                  disabled={loading}
+                  className="shrink-0 border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />
+                  {t('addFeed.batchClearAll')}
+                </Button>
+              </div>
 
               <div className="border-t border-gray-200 pt-4 dark:border-gray-800">
                 <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">

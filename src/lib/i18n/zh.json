@@ -269,6 +269,7 @@
     "batchToggle": "批量模式",
     "batchRowLabel": "订阅源 {{index}}",
     "batchAddRow": "再加一条",
+    "batchClearAll": "全部清除",
     "batchRemoveRow": "删除这一条",
     "batchSharedHint": "以下设置为本次添加的所有订阅源共用。",
     "batchSubmit": "批量添加",

@@ -269,6 +269,7 @@
     "batchToggle": "Batch mode",
     "batchRowLabel": "Feed {{index}}",
     "batchAddRow": "Add another",
+    "batchClearAll": "Clear all",
     "batchRemoveRow": "Remove this row",
     "batchSharedHint": "These settings apply to every feed added in this batch.",
     "batchSubmit": "Add all",
