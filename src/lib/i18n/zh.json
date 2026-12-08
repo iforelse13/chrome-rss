@@ -264,7 +264,18 @@
     "updateIntervalPlaceholder": "留空则使用全局默认（{{minutes}} 分钟）",
     "updateIntervalDesc": "留空表示使用设置里的全局默认间隔（当前 {{minutes}} 分钟）。",
     "adding": "添加中...",
-    "submit": "添加订阅源"
+    "submit": "添加订阅源",
+    "batchTitle": "批量添加订阅源",
+    "batchToggle": "批量模式",
+    "batchRowLabel": "订阅源 {{index}}",
+    "batchAddRow": "再加一条",
+    "batchRemoveRow": "删除这一条",
+    "batchSharedHint": "以下设置为本次添加的所有订阅源共用。",
+    "batchSubmit": "批量添加",
+    "batchNoUrl": "请至少填写一个订阅源地址",
+    "batchAdded": "成功添加 {{count}} 个",
+    "batchSkipped": "跳过 {{count}} 个（地址已存在）",
+    "batchFailed": "失败 {{count}} 个"
   },
   "editFeed": {
     "title": "更改订阅源",
