@@ -264,7 +264,19 @@
     "updateIntervalPlaceholder": "Leave empty to use global default ({{minutes}} min)",
     "updateIntervalDesc": "Leave empty to follow the global default interval in settings (currently {{minutes}} min).",
     "adding": "Adding...",
-    "submit": "Add feed"
+    "submit": "Add feed",
+    "batchTitle": "Add multiple feeds",
+    "batchToggle": "Batch mode",
+    "batchRowLabel": "Feed {{index}}",
+    "batchAddRow": "Add another",
+    "batchClearAll": "Clear all",
+    "batchRemoveRow": "Remove this row",
+    "batchSharedHint": "These settings apply to every feed added in this batch.",
+    "batchSubmit": "Add all",
+    "batchNoUrl": "Fill in at least one feed URL",
+    "batchAdded": "Added {{count}}",
+    "batchSkipped": "Skipped {{count}} (URL already exists)",
+    "batchFailed": "Failed {{count}}"
   },
   "editFeed": {
     "title": "Edit feed",
