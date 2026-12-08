@@ -76,7 +76,8 @@ export const db = new RSSDatabase();
 const defaultSettings = {
   language: 'zh' as const,
   theme: 'auto' as const,
-  defaultUpdateInterval: 15,
+  // 与调度心跳（5 分钟）对齐：默认间隔不再比心跳还稀疏
+  defaultUpdateInterval: 5,
   enableNotifications: true,
   maxArticlesPerFeed: 500,
   articleRetentionDays: 365,

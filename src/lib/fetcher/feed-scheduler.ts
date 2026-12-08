@@ -21,8 +21,8 @@ export const SCHEDULER_HEARTBEAT_MINUTES = 5;
  */
 export const SCHEDULER_TOLERANCE_MS = 60_000;
 
-/** 全局默认间隔也非法时的兜底值，等同于历史固定 15 分钟。 */
-export const FALLBACK_UPDATE_INTERVAL_MINUTES = 15;
+/** 全局默认间隔也非法时的兜底值，与设置里的默认间隔保持一致。 */
+export const FALLBACK_UPDATE_INTERVAL_MINUTES = 5;
 
 export function normalizeUpdateInterval(
   interval: number | undefined,
