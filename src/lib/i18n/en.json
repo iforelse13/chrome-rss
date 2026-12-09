@@ -189,7 +189,9 @@
     "contextUnstar": "Unstar",
     "contextCopyLink": "Copy link",
     "contextCopied": "Copied",
-    "contextOpenInNewTab": "Open original in new tab"
+    "contextOpenInNewTab": "Open original in new tab",
+    "duplicateSourceCount": "{{count}} feeds",
+    "duplicateSourceHint": "Same article also appears in: {{sources}}"
   },
   "articleReader": {
     "selectArticle": "Select an article to read",

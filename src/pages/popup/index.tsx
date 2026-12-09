@@ -11,6 +11,7 @@ import {
   POPUP_RECENT_SCAN_ARTICLES,
   POPUP_RECENT_TIME_WINDOW_DAYS,
   recalcFeedUnreadCount,
+  getUniqueUnreadCount,
 } from '@/lib/storage/db';
 import type { Article } from '@/types';
 import { formatRelativeTime } from '@/lib/utils';
@@ -46,7 +47,7 @@ const Popup: React.FC = () => {
     const recentDays = settings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS;
     setUnreadMode(mode);
 
-    const [feeds, articles] = await Promise.all([
+    const [feeds, articles, uniqueUnreadCount] = await Promise.all([
       db.feeds.toArray(),
       // all/time 不截断；count/time 的扫描范围由用户设置
       getPopupUnreadArticles(
@@ -55,6 +56,7 @@ const Popup: React.FC = () => {
         recentCount,
         recentDays
       ),
+      getUniqueUnreadCount(),
     ]);
 
     const titleArtifacts = await db.articleArtifacts
@@ -73,7 +75,7 @@ const Popup: React.FC = () => {
     });
 
     setFeedTitles(map);
-    setUnreadCount(feeds.reduce((sum, feed) => sum + (feed.unreadCount || 0), 0));
+    setUnreadCount(uniqueUnreadCount);
     setRecentUnread(articles);
     setLoading(false);
   };

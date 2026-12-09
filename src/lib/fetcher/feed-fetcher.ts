@@ -246,8 +246,10 @@ export class FeedFetcher {
 
       const articles = collectNewArticles(rss.items, feedId);
       if (articles.length) {
-        await addArticles(articles);
-        await updateFeed(feedId, { unreadCount: articles.length });
+        const inserted = (await addArticles(articles)) ?? articles;
+        await updateFeed(feedId, {
+          unreadCount: inserted.filter(article => !article.isRead).length,
+        });
       }
       return feedId;
     });
@@ -327,7 +329,9 @@ export class FeedFetcher {
           const stored = fresh.length
             ? applyFilters(fresh, await getEnabledFiltersByFeedId(feed.id))
             : [];
-          if (stored.length) await addArticles(stored);
+          // addArticles 可能把与已读文章完全相同的副本以已读状态入库，
+          // 所以未读数必须用实际写入后的文章计算，不能用入参。
+          const inserted = stored.length ? (await addArticles(stored)) ?? stored : [];
 
           await updateFeed(feed.id, {
             ...(fresh.length
@@ -337,7 +341,7 @@ export class FeedFetcher {
                   link: rssFeed.link || current.link,
                 }
               : {}),
-            unreadCount: unreadCount + stored.filter(article => !article.isRead).length,
+            unreadCount: unreadCount + inserted.filter(article => !article.isRead).length,
             lastFetchTime: Date.now(),
             lastFetchStatus: 'success',
             lastFetchError: undefined,

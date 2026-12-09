@@ -5,6 +5,11 @@ import {
   filterPopupUnreadCandidates,
   type PopupUnreadMode,
 } from './popup-unread';
+import {
+  getArticleExactKey,
+  groupExactDuplicateArticles,
+  isExactDuplicate,
+} from '@/lib/utils/article-identity';
 
 export {
   POPUP_RECENT_SCAN_ARTICLES,
@@ -317,15 +322,40 @@ export async function getFeedsByFolderTree(folderId: string): Promise<Feed[]> {
 }
 
 // Article operations
-export async function addArticles(articles: Omit<Article, 'id' | 'createdAt'>[]): Promise<void> {
+export async function addArticles(
+  articles: Omit<Article, 'id' | 'createdAt'>[]
+): Promise<Article[]> {
+  if (articles.length === 0) return [];
+
   const now = Date.now();
-  await db.articles.bulkAdd(
-    articles.map(article => ({
+  const pubDates = [...new Set(articles.map(article => article.pubDate))];
+  const existing = pubDates.length
+    ? await db.articles.where('pubDate').anyOf(pubDates).toArray()
+    : [];
+
+  // 如果同一篇完全相同的文章已经在别的订阅源里被读过，新出现的副本直接
+  // 以已读状态入库，避免“读过一次，换个源又冒出来一条未读”。
+  const readKeys = new Set(
+    existing
+      .filter(article => article.isRead)
+      .map(article => getArticleExactKey(article))
+  );
+  for (const article of articles) {
+    if (article.isRead) readKeys.add(getArticleExactKey(article));
+  }
+
+  const rows: Article[] = articles.map(article => {
+    const forceRead = !article.isRead && readKeys.has(getArticleExactKey(article));
+    return {
       ...article,
       id: crypto.randomUUID(),
       createdAt: now,
-    }))
-  );
+      isRead: article.isRead || forceRead,
+      readAt: article.readAt ?? (forceRead ? now : undefined),
+    };
+  });
+  await db.articles.bulkAdd(rows);
+  return rows;
 }
 
 export async function saveArticleDocument(document: ArticleDocument): Promise<void> {
@@ -341,21 +371,47 @@ export async function getArticleArtifacts(articleId: string): Promise<ArticleArt
   return db.articleArtifacts.where('articleId').equals(articleId).toArray();
 }
 
+/** 返回与给定文章标题、发布时间、正文完全相同的所有文章（含自己） */
+export async function getExactDuplicateArticles(article: Article): Promise<Article[]> {
+  const candidates = await db.articles.where('pubDate').equals(article.pubDate).toArray();
+  return candidates.filter(candidate => isExactDuplicate(candidate, article));
+}
+
+/** 收藏/取消收藏时，把所有完全相同的副本一起改掉，列表里的星标才不会“点不动” */
+export async function updateArticleStarStatus(
+  articleId: string,
+  isStarred: boolean
+): Promise<Article[]> {
+  const article = await db.articles.get(articleId);
+  if (!article) return [];
+  const duplicates = await getExactDuplicateArticles(article);
+  const starredAt = isStarred ? Date.now() : undefined;
+  await db.articles.bulkUpdate(
+    duplicates.map(candidate => ({
+      key: candidate.id,
+      changes: { isStarred, starredAt },
+    }))
+  );
+  return duplicates.map(candidate => ({ ...candidate, isStarred, starredAt }));
+}
+
+/** 按「标题 + 发布时间 + 正文」去掉完全重复后的未读数 */
+export async function getUniqueUnreadCount(): Promise<number> {
+  const unread = await db.articles.filter(article => !article.isRead).toArray();
+  return new Set(unread.map(article => getArticleExactKey(article))).size;
+}
+
 export async function markArticleAsRead(id: string, isRead = true) {
-  return db.transaction('rw', db.articles, db.feeds, async () => {
-    const article = await db.articles.get(id);
-    if (!article) return;
-    const feed = await db.feeds.get(article.feedId);
-    let unreadCount = feed?.unreadCount ?? 0;
-    let readAt = article.readAt;
-    if (article.isRead !== isRead) {
-      readAt = isRead ? Date.now() : undefined;
-      await db.articles.update(id, { isRead, readAt });
-      unreadCount = Math.max(0, unreadCount + (isRead ? -1 : 1));
-      await db.feeds.update(article.feedId, { unreadCount });
-    }
-    return { feedId: article.feedId, readAt, unreadCount };
-  });
+  const article = await db.articles.get(id);
+  if (!article) return;
+
+  const feedCounts = await bulkUpdateArticlesReadStatus([article], isRead);
+  return {
+    feedId: article.feedId,
+    readAt: isRead ? Date.now() : undefined,
+    unreadCount: feedCounts.get(article.feedId) ?? 0,
+    feedCounts,
+  };
 }
 
 export async function recalcFeedUnreadCount(feedId: string): Promise<number> {
@@ -377,7 +433,29 @@ export async function bulkUpdateArticlesReadStatus(
   isRead: boolean
 ): Promise<Map<string, number>> {
   return db.transaction('rw', db.articles, db.feeds, async () => {
-    const ids = [...new Set(articles.map(article => article.id))];
+    // 把与传入文章完全相同的其他副本一起纳入更新：用户从任意一个订阅源
+    // 读了这篇文章，其他源里的同一篇也应立刻变成已读/未读。
+    const expanded = new Map<string, Article>();
+    if (articles.length > 0) {
+      const pubDates = [...new Set(articles.map(article => article.pubDate))];
+      const candidates = await db.articles.where('pubDate').anyOf(pubDates).toArray();
+      const byDate = new Map<number, Article[]>();
+      for (const candidate of candidates) {
+        const list = byDate.get(candidate.pubDate) ?? [];
+        list.push(candidate);
+        byDate.set(candidate.pubDate, list);
+      }
+      for (const article of articles) {
+        expanded.set(article.id, article);
+        for (const candidate of byDate.get(article.pubDate) ?? []) {
+          if (isExactDuplicate(candidate, article)) {
+            expanded.set(candidate.id, candidate);
+          }
+        }
+      }
+    }
+
+    const ids = [...expanded.keys()];
     const stored = await db.articles.bulkGet(ids);
     const feedIds = new Set<string>();
     const readAt = isRead ? Date.now() : undefined;
@@ -506,22 +584,25 @@ export async function getPopupUnreadArticles(
       .where('pubDate')
       .aboveOrEqual(cutoff)
       .toArray();
-    return filterPopupUnreadCandidates(windowed, 'time', now, recentCount, recentDays).slice(0, limit);
+    const filtered = filterPopupUnreadCandidates(windowed, 'time', now, recentCount, recentDays);
+    return groupExactDuplicateArticles(filtered).slice(0, limit);
   }
 
   if (mode === 'count') {
     // 只扫最近 N 篇，因此需要先按时间取这批再筛未读
     const recent = await db.articles.orderBy('pubDate').reverse().limit(recentCount).toArray();
-    return filterPopupUnreadCandidates(recent, 'count', now, recentCount).slice(0, limit);
+    const filtered = filterPopupUnreadCandidates(recent, 'count', now, recentCount);
+    return groupExactDuplicateArticles(filtered).slice(0, limit);
   }
 
   // all：全部未读，取够 limit 即停
-  return db.articles
+  const unread = await db.articles
     .orderBy('pubDate')
     .reverse()
     .filter(article => article.isRead === false)
     .limit(limit)
     .toArray();
+  return groupExactDuplicateArticles(unread).slice(0, limit);
 }
 
 /**

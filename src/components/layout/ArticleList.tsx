@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Virtuoso } from 'react-virtuoso';
-import { Star, Circle, Download, RefreshCw } from 'lucide-react';
+import { Star, Circle, Download, RefreshCw, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store';
 import {
@@ -10,6 +10,7 @@ import {
   getFeedsByFolderTree,
   bulkUpdateArticlesReadStatus,
   markArticleAsRead as persistReadStatus,
+  updateArticleStarStatus,
 } from '@/lib/storage/db';
 import type { Article } from '@/types';
 import type { ArticlePresentation } from '@/lib/ai/presentation';
@@ -22,11 +23,12 @@ import { showProgressToast, showToast } from '@/lib/chrome/download-toast';
 import { shouldAutoMarkRead } from '@/lib/utils/auto-read';
 import { collectTorrents } from '@/lib/chrome/torrent';
 import { emitArticleUpdated, subscribeArticleUpdated } from '@/lib/events/articles';
+import { groupExactDuplicateArticles, type ArticleGroupItem } from '@/lib/utils/article-identity';
 
 export const ArticleList: React.FC = () => {
   const { t } = useTranslation();
   const { uiState, setUIState, feeds, folders, updateFeedLocal, loadFeeds, settings } = useAppStore();
-  const [articles, setArticles] = useState<Article[]>([]);
+  const [articles, setArticles] = useState<ArticleGroupItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [bulkProcessing, setBulkProcessing] = useState(false);
   const [refreshingTarget, setRefreshingTarget] = useState(false);
@@ -240,9 +242,20 @@ export const ArticleList: React.FC = () => {
         list.sort((a, b) => b.pubDate - a.pubDate);
       }
       const filtered = applySearchFilter(list);
-      setArticles(filtered);
-      if (uiState.selectedArticleId && !filtered.some(article => article.id === uiState.selectedArticleId)) {
-        setUIState({ selectedArticleId: undefined });
+      // 单个订阅源视图保留该源自己的全部文章；全部/文件夹视图把
+      // 标题、发布时间、正文完全相同的文章合并成一条。
+      const displayArticles: ArticleGroupItem[] = uiState.selectedFeedId
+        ? filtered
+        : groupExactDuplicateArticles(filtered);
+      setArticles(displayArticles);
+      if (
+        uiState.selectedArticleId &&
+        !displayArticles.some(article => article.id === uiState.selectedArticleId)
+      ) {
+        const owner = displayArticles.find(article =>
+          article.duplicateArticleIds?.includes(uiState.selectedArticleId!)
+        );
+        setUIState({ selectedArticleId: owner?.id });
       }
     } catch (error) {
       console.error('Failed to load articles:', error);
@@ -255,7 +268,13 @@ export const ArticleList: React.FC = () => {
     if (article.isRead) return;
     const result = await persistReadStatus(article.id);
     if (!result) return;
-    updateFeedLocal(result.feedId, { unreadCount: result.unreadCount });
+    if (result.feedCounts) {
+      result.feedCounts.forEach((count, feedId) => {
+        updateFeedLocal(feedId, { unreadCount: count });
+      });
+    } else {
+      updateFeedLocal(result.feedId, { unreadCount: result.unreadCount });
+    }
     emitArticleUpdated(article.id, { isRead: true, readAt: result.readAt }, { isRead: false }, source);
     await updateUnreadBadge();
   };
@@ -383,7 +402,13 @@ export const ArticleList: React.FC = () => {
       const result = await persistReadStatus(article.id, newIsRead);
       if (!result) return;
       const updates = { isRead: newIsRead, readAt: result.readAt };
-      updateFeedLocal(result.feedId, { unreadCount: result.unreadCount });
+      if (result.feedCounts) {
+        result.feedCounts.forEach((count, feedId) => {
+          updateFeedLocal(feedId, { unreadCount: count });
+        });
+      } else {
+        updateFeedLocal(result.feedId, { unreadCount: result.unreadCount });
+      }
 
       setArticles(prev => {
         let next = prev.map(item =>
@@ -414,7 +439,7 @@ export const ArticleList: React.FC = () => {
     };
 
     try {
-      await db.articles.update(article.id, updates);
+      await updateArticleStarStatus(article.id, newStarred);
       setArticles(prev => {
         let next = prev.map(item =>
           item.id === article.id ? { ...item, ...updates } : item
@@ -535,6 +560,9 @@ export const ArticleList: React.FC = () => {
             titleLines={settings?.articleTitleLines ?? 3}
             excerptLines={settings?.articleExcerptLines ?? 1}
             presentation={presentations.get(article.id)}
+            duplicateFeedTitles={
+              article.duplicateFeedIds?.map(feedId => feedTitleMap.get(feedId) ?? feedId)
+            }
           />
         )}
       />
@@ -555,6 +583,7 @@ interface ArticleItemProps {
   titleLines: 1 | 2 | 3;
   excerptLines: 1 | 2 | 3;
   presentation?: ArticlePresentation;
+  duplicateFeedTitles?: string[];
 }
 
 const ArticleItem: React.FC<ArticleItemProps> = ({
@@ -570,6 +599,7 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
   titleLines,
   excerptLines,
   presentation,
+  duplicateFeedTitles,
 }) => {
   const itemRef = useRef<HTMLDivElement | null>(null);
   const hasMarkedRef = useRef(false);
@@ -700,6 +730,22 @@ const ArticleItem: React.FC<ArticleItemProps> = ({
               <>
                 <span>•</span>
                 <span className="truncate">{article.author}</span>
+              </>
+            )}
+            {duplicateFeedTitles && duplicateFeedTitles.length > 1 && (
+              <>
+                <span>•</span>
+                <span
+                  className="inline-flex items-center gap-0.5 flex-shrink-0 text-primary-600 dark:text-primary-400"
+                  title={t('articleList.duplicateSourceHint', {
+                    sources: duplicateFeedTitles.join(' / '),
+                  })}
+                >
+                  <Layers className="w-3 h-3" />
+                  {t('articleList.duplicateSourceCount', {
+                    count: duplicateFeedTitles.length,
+                  })}
+                </span>
               </>
             )}
             {hasTorrent && (

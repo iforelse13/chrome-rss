@@ -6,7 +6,12 @@ import { ScrollArea } from '@/components/ui/ScrollArea';
 import { Button } from '@/components/ui/Button';
 import { useAppStore } from '@/store';
 import type { Settings } from '@/types';
-import { db, getArticleArtifacts, saveArticleDocument } from '@/lib/storage/db';
+import {
+  db,
+  getArticleArtifacts,
+  saveArticleDocument,
+  updateArticleStarStatus,
+} from '@/lib/storage/db';
 import type {
   Article,
   ArticleArtifact,
@@ -319,10 +324,7 @@ export const ArticleReader: React.FC = () => {
     const newStarred = !article.isStarred;
     const starredAt = newStarred ? Date.now() : undefined;
     
-    await db.articles.update(article.id, {
-      isStarred: newStarred,
-      starredAt,
-    });
+    await updateArticleStarStatus(article.id, newStarred);
 
     setArticle({ ...article, isStarred: newStarred, starredAt });
     emitArticleUpdated(

@@ -16,6 +16,7 @@ import {
   bulkUpdateArticlesReadStatus,
   recalcAllFeedUnreadCounts,
   toggleFeedPin,
+  getUniqueUnreadCount,
 } from '@/lib/storage/db';
 import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 import { buildFolderTree, type FolderTreeNode } from '@/lib/utils/folder-tree';
@@ -404,9 +405,26 @@ export const Sidebar: React.FC = () => {
     };
   }, []);
 
+  // 「我的未读」按完全相同的文章去重后统计；每个订阅源自己的角标仍按
+  // 各自的未读文章数统计，两者含义不同。
+  const [uniqueUnreadCount, setUniqueUnreadCount] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getUniqueUnreadCount()
+      .then(count => {
+        if (!cancelled) setUniqueUnreadCount(count);
+      })
+      .catch(error => console.error('Failed to count unique unread articles:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [feeds]);
+
   const totalUnread = useMemo(
-    () => feeds.reduce((sum, feed) => sum + (feed.unreadCount || 0), 0),
-    [feeds]
+    () =>
+      uniqueUnreadCount ??
+      feeds.reduce((sum, feed) => sum + (feed.unreadCount || 0), 0),
+    [feeds, uniqueUnreadCount]
   );
 
   const isAllItemsSelected =

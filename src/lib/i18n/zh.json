@@ -189,7 +189,9 @@
     "contextUnstar": "取消收藏",
     "contextCopyLink": "复制链接",
     "contextCopied": "已复制",
-    "contextOpenInNewTab": "在新标签页打开原文"
+    "contextOpenInNewTab": "在新标签页打开原文",
+    "duplicateSourceCount": "{{count}} 个订阅源",
+    "duplicateSourceHint": "相同文章也出现在：{{sources}}"
   },
   "articleReader": {
     "selectArticle": "选择一篇文章阅读",
