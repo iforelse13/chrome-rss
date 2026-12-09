@@ -322,6 +322,8 @@ export interface Settings {
   autoFetchFullContent: boolean;
   /** 是否在阅读器工具栏显示「获取全文」按钮，默认关闭 */
   showFetchFullContentButton: boolean;
+  /** 是否在侧栏悬停订阅源时显示最近更新时间，默认开启 */
+  showFeedUpdateTime: boolean;
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
   /**
