@@ -257,6 +257,8 @@
     "folderNone": "未分类",
     "check": "检查",
     "checking": "检查中...",
+    "checkPassed": "可用",
+    "checkFailedShort": "失败",
     "checkOk": "可用：{{title}}",
     "checkFailed": "订阅源不可用",
     "urlRequired": "请输入订阅源地址",

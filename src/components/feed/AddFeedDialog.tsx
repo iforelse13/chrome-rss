@@ -5,6 +5,7 @@ import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { FeedCheckButton, type FeedCheckState } from '@/components/feed/FeedCheckButton';
 import { feedFetcher } from '@/lib/fetcher/feed-fetcher';
 import { normalizeUpdateInterval } from '@/lib/fetcher/feed-scheduler';
 import { addFeedsInBatch, type BatchAddResult } from '@/lib/fetcher/batch-add-feeds';
@@ -25,7 +26,7 @@ interface BatchRow {
   key: string;
   name: string;
   url: string;
-  checkState: 'idle' | 'checking' | 'ok' | 'error';
+  checkState: FeedCheckState;
   checkText?: string;
 }
 
@@ -48,6 +49,13 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
   const [url, setUrl] = useState('');
   const [checkMessage, setCheckMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [checking, setChecking] = useState(false);
+  const singleCheckState: FeedCheckState = checking
+    ? 'checking'
+    : checkMessage
+      ? checkMessage.ok
+        ? 'ok'
+        : 'error'
+      : 'idle';
 
   // 两种模式共享的设置
   const [folderId, setFolderId] = useState<string>('');
@@ -437,14 +445,11 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
                           }
                           className="flex-1"
                         />
-                        <Button
-                          type="button"
-                          variant="outline"
+                        <FeedCheckButton
+                          state={row.checkState}
                           onClick={() => void handleRowCheck(row)}
-                          disabled={row.checkState === 'checking' || !row.url.trim()}
-                        >
-                          {row.checkState === 'checking' ? t('addFeed.checking') : t('addFeed.check')}
-                        </Button>
+                          disabled={!row.url.trim()}
+                        />
                       </div>
                       {row.checkText && (
                         <p
@@ -579,14 +584,11 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
                     required
                     className="flex-1"
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
+                  <FeedCheckButton
+                    state={singleCheckState}
                     onClick={() => void handleSingleCheck()}
-                    disabled={checking || !url.trim()}
-                  >
-                    {checking ? t('addFeed.checking') : t('addFeed.check')}
-                  </Button>
+                    disabled={!url.trim()}
+                  />
                 </div>
                 {checkMessage && (
                   <p

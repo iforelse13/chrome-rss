@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 「检查」成功时图标完整转一圈后定格为绿色 */
+@keyframes feed-check-success {
+  0% {
+    transform: rotate(-360deg) scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: rotate(0deg) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.feed-check-success {
+  animation: feed-check-success 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 :root {
   --background: 0 0% 100%;
   --foreground: 222.2 84% 4.9%;

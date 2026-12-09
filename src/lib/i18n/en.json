@@ -257,6 +257,8 @@
     "folderNone": "Uncategorized",
     "check": "Check",
     "checking": "Checking...",
+    "checkPassed": "Available",
+    "checkFailedShort": "Failed",
     "checkOk": "Available: {{title}}",
     "checkFailed": "Feed is unavailable",
     "urlRequired": "Please enter a feed URL",
