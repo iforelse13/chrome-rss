@@ -60,6 +60,8 @@
     "linesCount3": "3 行",
     "showFetchFullContentButton": "显示「获取全文」按钮",
     "showFetchFullContentButtonDesc": "在阅读器工具栏显示该按钮，需要时手动从原始网页抓取完整正文。抓取结果可能与 RSS 内容重复或缺失，默认关闭。",
+    "showFeedUpdateTime": "显示订阅源的最近更新时间",
+    "showFeedUpdateTimeDesc": "将鼠标放在侧栏的订阅源上即可查看最近更新时间。",
     "defaultSettingsTitle": "默认设置",
     "fullContentTitle": "获取全文",
     "fullContentWhitelistTitle": "获取全文白名单",
@@ -112,6 +114,7 @@
   },
   "sidebar": {
     "feeds": "订阅源",
+    "updateOverview": "查看最近更新",
     "addFeed": "添加新订阅源",
     "addFolder": "新增文件夹",
     "myUnread": "我的未读",
@@ -276,7 +279,16 @@
     "batchNoUrl": "请至少填写一个订阅源地址",
     "batchAdded": "成功添加 {{count}} 个",
     "batchSkipped": "跳过 {{count}} 个（地址已存在）",
-    "batchFailed": "失败 {{count}} 个"
+    "batchFailed": "失败 {{count}} 个",
+    "folderUnknown": "未知文件夹",
+    "duplicateTitle": "该订阅源已存在",
+    "duplicateDesc": "这个地址已经添加过了，继续添加会出现两个内容相同的订阅源。",
+    "duplicateExisting": "已存在",
+    "duplicateTarget": "将添加为",
+    "duplicateKeepTitle": "沿用已有名称",
+    "duplicateHint": "如果确实需要同一个源出现两次，建议放在不同文件夹里以便区分。",
+    "duplicateConfirm": "仍然添加",
+    "batchSkippedHint": "如需重复添加同一订阅源，请改用单条添加，并放到不同的子文件夹里。"
   },
   "editFeed": {
     "title": "更改订阅源",
@@ -390,6 +402,27 @@
     "move": "移动",
     "moving": "移动中...",
     "failed": "移动失败，请稍后重试"
+  },
+  "feedUpdate": {
+      "title": "订阅源最近更新",
+      "desc": "按最新文章发布时间排序；同一地址的重复订阅源合并为一行。",
+      "columnTitle": "订阅源标题",
+      "columnLatest": "最近更新",
+      "columnStatus": "状态",
+      "columnFolder": "所属文件夹",
+      "never": "从未更新",
+      "justNow": "刚刚",
+      "minutesAgo": "{{count}} 分钟前",
+      "hoursAgo": "{{count}} 小时前",
+      "daysAgo": "{{count}} 天前",
+      "statusOk": "正常",
+      "statusError": "错误",
+      "statusPending": "等待中",
+      "unfiled": "未分类",
+      "folderUnknown": "未知文件夹",
+      "empty": "还没有订阅源。",
+      "loadFailed": "加载失败，请重试。",
+      "hoverHint": "最近更新：{{time}}"
   },
   "filter": {
     "openInNewTab": "在新标签页打开",
