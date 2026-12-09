@@ -417,6 +417,26 @@ const Options: React.FC = () => {
               }
             />
           </div>
+
+          {/* 悬停显示最近更新时间 */}
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t('settings.showFeedUpdateTime')}
+              </label>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('settings.showFeedUpdateTimeDesc')}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.showFeedUpdateTime ?? true}
+              onChange={e =>
+                setSettings({ ...settings, showFeedUpdateTime: e.target.checked })
+              }
+              className="w-4 h-4"
+            />
+          </div>
             </>
           )}
 

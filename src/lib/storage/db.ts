@@ -120,6 +120,8 @@ const defaultSettings = {
   // 默认关闭：RSS 自带内容通常已经完整，抓取详情页反而可能丢内容
   autoFetchFullContent: false,
   showFetchFullContentButton: false,
+  // 默认开启：悬停看最近更新时间是纯读取操作，没有副作用
+  showFeedUpdateTime: true,
   articleTitleLines: 3 as const,
   articleExcerptLines: 1 as const,
   popupUnreadMode: 'all' as const,
@@ -439,6 +441,27 @@ export async function getStarredArticles(): Promise<Article[]> {
     .filter(article => article.isStarred === true)
     .reverse()
     .sortBy('starredAt');
+}
+
+/**
+ * 每个订阅源最新一篇文章的发布时间。
+ *
+ * 用 [feedId+pubDate] 复合索引逐个源取最后一条，而不是把全部文章读进内存
+ * 再分组 —— 库里有几十万篇文章时，后者会直接把标签页卡死。
+ */
+export async function getLatestArticleTimes(): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  const feedIds = (await db.feeds.toArray()).map(feed => feed.id);
+
+  for (const feedId of feedIds) {
+    const latest = await db.articles
+      .where('[feedId+pubDate]')
+      .between([feedId, Dexie.minKey], [feedId, Dexie.maxKey])
+      .last();
+    if (latest) result.set(feedId, latest.pubDate);
+  }
+
+  return result;
 }
 
 export async function searchArticles(query: string): Promise<Article[]> {

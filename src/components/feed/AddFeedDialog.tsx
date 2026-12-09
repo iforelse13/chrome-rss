@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Switch from '@radix-ui/react-switch';
-import { Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -9,6 +9,7 @@ import { feedFetcher } from '@/lib/fetcher/feed-fetcher';
 import { normalizeUpdateInterval } from '@/lib/fetcher/feed-scheduler';
 import { addFeedsInBatch, type BatchAddResult } from '@/lib/fetcher/batch-add-feeds';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { getFeedByUrl } from '@/lib/storage/db';
 import { useAppStore } from '@/store';
 import { buildFolderTree, folderPath } from '@/lib/utils/folder-tree';
 import { cn } from '@/lib/utils';
@@ -60,6 +61,14 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // 单条添加时检测到重复订阅源，先弹窗确认而不是直接拦掉
+  const [duplicateFeed, setDuplicateFeed] = useState<{
+    url: string;
+    title?: string;
+    existingTitle: string;
+    existingFolder: string;
+    targetFolder: string;
+  } | null>(null);
 
   const globalInterval = normalizeUpdateInterval(settings?.defaultUpdateInterval);
 
@@ -120,20 +129,8 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
     }
   };
 
-  const handleSingleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    let trimmedUrl: string;
-    let nextUpdateInterval: number;
-    try {
-      trimmedUrl = normalizeUrl(url);
-      nextUpdateInterval = parseInterval(updateInterval);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      return;
-    }
-
+  /** 真正执行添加；单条和「重复也照加」两条路径都走这里 */
+  const submitSingle = async (trimmedUrl: string, nextUpdateInterval: number) => {
     setLoading(true);
     try {
       await feedFetcher.subscribe(trimmedUrl, folderId || undefined, {
@@ -153,6 +150,59 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSingleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    let trimmedUrl: string;
+    let nextUpdateInterval: number;
+    try {
+      trimmedUrl = normalizeUrl(url);
+      nextUpdateInterval = parseInterval(updateInterval);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+
+    // 单条添加不静默跳过：地址已存在时先问用户要不要重复添加
+    const existing = await getFeedByUrl(trimmedUrl);
+    if (existing) {
+      const existingFolder = existing.folderId
+        ? folderOptions.find(option => option.id === existing.folderId)?.label ??
+          t('addFeed.folderUnknown')
+        : t('addFeed.folderNone');
+      const targetFolder = folderId
+        ? folderOptions.find(option => option.id === folderId)?.label ?? t('addFeed.folderUnknown')
+        : t('addFeed.folderNone');
+
+      setDuplicateFeed({
+        url: trimmedUrl,
+        title: name.trim() || undefined,
+        existingTitle: existing.title,
+        existingFolder,
+        targetFolder,
+      });
+      return;
+    }
+
+    await submitSingle(trimmedUrl, nextUpdateInterval);
+  };
+
+  /** 用户确认「仍然添加」后继续提交 */
+  const confirmDuplicateAdd = async () => {
+    if (!duplicateFeed) return;
+    const pending = duplicateFeed;
+    setDuplicateFeed(null);
+    let nextUpdateInterval: number;
+    try {
+      nextUpdateInterval = parseInterval(updateInterval);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    await submitSingle(pending.url, nextUpdateInterval);
   };
 
   // ---- 批量模式 ----
@@ -461,6 +511,7 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
                           </li>
                         ))}
                       </ul>
+                      <p className="mt-1">{t('addFeed.batchSkippedHint')}</p>
                     </div>
                   )}
                   {batchResult.failed.length > 0 && (
@@ -567,6 +618,61 @@ export const AddFeedDialog: React.FC<AddFeedDialogProps> = ({
           )}
         </Dialog.Content>
       </Dialog.Portal>
+
+      {/* 重复订阅源确认：单条添加时不静默跳过，交给用户决定 */}
+      <Dialog.Root open={!!duplicateFeed} onOpenChange={open => !open && setDuplicateFeed(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/50" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[60] w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white p-5 shadow-xl dark:bg-gray-900">
+            <div className="mb-3 flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-500" />
+              <div>
+                <Dialog.Title className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                  {t('addFeed.duplicateTitle')}
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                  {t('addFeed.duplicateDesc')}
+                </Dialog.Description>
+              </div>
+            </div>
+
+            {duplicateFeed && (
+              <dl className="mb-4 space-y-1.5 rounded-lg bg-gray-50 p-3 text-xs dark:bg-gray-800/60">
+                <div className="flex gap-2">
+                  <dt className="w-20 flex-shrink-0 text-gray-500 dark:text-gray-400">
+                    {t('addFeed.duplicateExisting')}
+                  </dt>
+                  <dd className="min-w-0 flex-1 truncate text-gray-800 dark:text-gray-200">
+                    {duplicateFeed.existingTitle}（{duplicateFeed.existingFolder}）
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="w-20 flex-shrink-0 text-gray-500 dark:text-gray-400">
+                    {t('addFeed.duplicateTarget')}
+                  </dt>
+                  <dd className="min-w-0 flex-1 truncate text-gray-800 dark:text-gray-200">
+                    {duplicateFeed.title ?? t('addFeed.duplicateKeepTitle')}（
+                    {duplicateFeed.targetFolder}）
+                  </dd>
+                </div>
+              </dl>
+            )}
+
+            <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">
+              {t('addFeed.duplicateHint')}
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setDuplicateFeed(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="button" onClick={() => void confirmDuplicateAdd()} disabled={loading}>
+                {t('addFeed.duplicateConfirm')}
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </Dialog.Root>
   );
 };

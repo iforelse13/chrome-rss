@@ -76,3 +76,13 @@ describe('弹窗未读模式', () => {
     expect(normalizeSettings(dirty).popupUnreadMode).toBe('all');
   });
 });
+
+describe('feed update time setting', () => {
+  it('默认开启', () => {
+    expect(normalizeSettings({}).showFeedUpdateTime).toBe(true);
+  });
+
+  it('可以显式关闭', () => {
+    expect(normalizeSettings({ showFeedUpdateTime: false }).showFeedUpdateTime).toBe(false);
+  });
+});
