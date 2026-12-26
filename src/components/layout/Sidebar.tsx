@@ -118,25 +118,61 @@ function UnreadActionBadge({
 }: {
   count: number;
   active?: boolean;
-  onMarkAllRead: () => Promise<void>;
-  onMarkAllUnread: () => Promise<void>;
+  onMarkAllRead: () => Promise<(() => Promise<void>) | undefined>;
+  onMarkAllUnread: () => Promise<(() => Promise<void>) | undefined>;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [undo, setUndo] = useState<(() => Promise<void>) | null>(null);
+  const timerRef = useRef<number | null>(null);
 
-  const run = async (action: () => Promise<void>) => {
-    if (busy) return;
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+  }, []);
+
+  const run = async (action: () => Promise<(() => Promise<void>) | undefined>) => {
+    if (busy || undo) return;
     setBusy(true);
     try {
-      await action();
+      const undoAction = await action();
+      if (!undoAction) return;
+      setUndo(() => undoAction);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
+        setUndo(null);
+        timerRef.current = null;
+      }, 3000);
     } finally {
       setBusy(false);
     }
   };
 
+  const handleUndo = async () => {
+    const action = undo;
+    setUndo(null);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (action) await action();
+  };
+
   return (
     <span className="group/unread relative flex h-6 w-6 flex-shrink-0 items-center justify-center">
-      {count > 0 ? (
+      {undo ? (
+        <button
+          type="button"
+          onClick={event => {
+            event.stopPropagation();
+            void handleUndo();
+          }}
+          title={t('common.undo')}
+          aria-label={t('common.undo')}
+          className="absolute inset-0 flex items-center justify-center rounded-full text-editorial-accent transition-colors hover:bg-surface-hover"
+        >
+          <Undo2 className="h-4 w-4" />
+        </button>
+      ) : count > 0 ? (
         <>
           <span className="group-hover/unread:hidden">
             <CountBadge count={count} active={active} />
@@ -712,39 +748,59 @@ export const Sidebar: React.FC = () => {
     return items;
   };
 
-  const handleMarkScopeRead = async (
+  const applyScopeReadStatus = async (
     scope: { feedId?: string; feedIds?: string[]; folderId?: string },
     isRead = true
-  ) => {
+  ): Promise<{ undo: () => Promise<void>; changedCount: number } | undefined> => {
     const { changedIds, feedUnreadCounts } = await markScopeArticlesReadStatus(
       { ...scope, filterBy: 'all' },
       isRead
     );
-    if (changedIds.length === 0) return;
+    if (changedIds.length === 0) return undefined;
 
     feedUnreadCounts.forEach((count, feedId) => updateFeedLocal(feedId, { unreadCount: count }));
     await updateUnreadBadge();
     window.dispatchEvent(new CustomEvent('chrome-rss-reload-list'));
 
+    return {
+      changedCount: changedIds.length,
+      undo: async () => {
+        const restored = await restoreArticlesReadStatus(changedIds, !isRead);
+        restored.forEach((count, feedId) => updateFeedLocal(feedId, { unreadCount: count }));
+        await updateUnreadBadge();
+        window.dispatchEvent(new CustomEvent('chrome-rss-reload-list'));
+      },
+    };
+  };
+
+  const handleMarkScopeRead = async (
+    scope: { feedId?: string; feedIds?: string[]; folderId?: string },
+    isRead = true
+  ) => {
+    const result = await applyScopeReadStatus(scope, isRead);
+    if (!result) return;
+
     showToast({
       title: isRead
-        ? t('articleList.markedReadToast', { count: changedIds.length })
-        : t('articleList.markedUnreadToast', { count: changedIds.length }),
+        ? t('articleList.markedReadToast', { count: result.changedCount })
+        : t('articleList.markedUnreadToast', { count: result.changedCount }),
       variant: 'success',
       duration: 3000,
       action: {
         label: t('common.undo'),
         icon: <Undo2 className="h-3.5 w-3.5" />,
         onClick: async () => {
-          const restored = await restoreArticlesReadStatus(changedIds, !isRead);
-          restored.forEach((count, feedId) => updateFeedLocal(feedId, { unreadCount: count }));
-          await updateUnreadBadge();
-          window.dispatchEvent(new CustomEvent('chrome-rss-reload-list'));
+          await result.undo();
           showToast({ title: t('articleList.restoredToast') });
         },
       },
     });
   };
+
+  const markScopeForBadge = async (
+    scope: { feedId?: string; feedIds?: string[]; folderId?: string },
+    isRead = true
+  ) => (await applyScopeReadStatus(scope, isRead))?.undo;
 
   const handleConfirmDelete = async () => {
     if (!pendingDelete) return;
@@ -1026,8 +1082,8 @@ export const Sidebar: React.FC = () => {
           <UnreadActionBadge
             count={feed.unreadCount ?? 0}
             active={isSelected}
-            onMarkAllRead={() => handleMarkScopeRead({ feedId: feed.id })}
-            onMarkAllUnread={() => handleMarkScopeRead({ feedId: feed.id }, false)}
+            onMarkAllRead={() => markScopeForBadge({ feedId: feed.id })}
+            onMarkAllUnread={() => markScopeForBadge({ feedId: feed.id }, false)}
           />
         </button>
         <button
@@ -1150,8 +1206,8 @@ export const Sidebar: React.FC = () => {
               <UnreadActionBadge
                 count={folderUnread}
                 active={isSelected}
-                onMarkAllRead={() => handleMarkScopeRead({ folderId: folder.id })}
-                onMarkAllUnread={() => handleMarkScopeRead({ folderId: folder.id }, false)}
+                onMarkAllRead={() => markScopeForBadge({ folderId: folder.id })}
+                onMarkAllUnread={() => markScopeForBadge({ folderId: folder.id }, false)}
               />
             </button>
           </div>
