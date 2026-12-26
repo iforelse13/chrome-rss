@@ -84,6 +84,8 @@
     "popupRecentCountDesc": "Count unread articles within the latest N articles, regardless of time.",
     "popupRecentDays": "Days to look back in time mode",
     "popupRecentDaysDesc": "Only count unread articles published within the last N days.",
+    "resetDefaults": "Reset to defaults",
+    "confirmResetDefaults": "Reset all settings to their default values? Feeds and articles will not be deleted.",
     "articleTitleLines": "Title lines in list",
     "articleTitleLinesDesc": "Maximum lines to display for each article title in the list.",
     "articleExcerptLines": "Excerpt lines in list",
