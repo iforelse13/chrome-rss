@@ -302,6 +302,9 @@ export interface Settings {
   aiFallbackProviders: AIProviderSettings[];
   aiAutoSummarize: boolean;
   aiAutoDigest?: boolean;
+  popupUnreadMode: 'all' | 'time' | 'count';
+  popupRecentCount: number;
+  popupRecentDays: number;
   aiAttentionAnalysisEnabled: boolean;
   aiAutoAnalyzeOnOpen: boolean;
   showAttentionHighlights: boolean;

@@ -16,6 +16,18 @@ import type {
   SortBy,
 } from '@/types';
 import { extractExcerpt, getStartOfLocalDay } from '@/lib/utils';
+import {
+  POPUP_RECENT_SCAN_ARTICLES,
+  POPUP_RECENT_TIME_WINDOW_DAYS,
+  filterPopupUnreadCandidates,
+  type PopupUnreadMode,
+} from './popup-unread';
+
+export {
+  POPUP_RECENT_SCAN_ARTICLES,
+  POPUP_RECENT_TIME_WINDOW_DAYS,
+  type PopupUnreadMode,
+} from './popup-unread';
 
 export class RSSDatabase extends Dexie {
   feeds!: Table<Feed, string>;
@@ -115,6 +127,9 @@ const defaultSettings = {
   aiFallbackProviders: [] as AIProviderSettings[],
   aiAutoSummarize: false,
   aiAutoDigest: true,
+  popupUnreadMode: 'all' as const,
+  popupRecentCount: POPUP_RECENT_SCAN_ARTICLES,
+  popupRecentDays: POPUP_RECENT_TIME_WINDOW_DAYS,
   aiAttentionAnalysisEnabled: true,
   aiAutoAnalyzeOnOpen: false,
   showAttentionHighlights: true,
@@ -179,6 +194,24 @@ export function normalizeSettings(partial: Partial<Settings>): Settings {
       : defaultSettings.aiPrimaryProviderName,
     aiFallbackProviders: normalizeAIProviderSettings(partial.aiFallbackProviders, primaryId),
     aiAutoDigest: partial.aiAutoDigest ?? defaultSettings.aiAutoDigest,
+    popupUnreadMode:
+      partial.popupUnreadMode === 'all' ||
+      partial.popupUnreadMode === 'time' ||
+      partial.popupUnreadMode === 'count'
+        ? partial.popupUnreadMode
+        : defaultSettings.popupUnreadMode,
+    popupRecentCount:
+      typeof partial.popupRecentCount === 'number' &&
+      Number.isFinite(partial.popupRecentCount) &&
+      partial.popupRecentCount > 0
+        ? Math.round(partial.popupRecentCount)
+        : defaultSettings.popupRecentCount,
+    popupRecentDays:
+      typeof partial.popupRecentDays === 'number' &&
+      Number.isFinite(partial.popupRecentDays) &&
+      partial.popupRecentDays > 0
+        ? Math.round(partial.popupRecentDays)
+        : defaultSettings.popupRecentDays,
   };
 }
 
@@ -390,10 +423,39 @@ export async function getArticlesByFeedIds(
   return collection.reverse().sortBy('pubDate');
 }
 
-export async function getRecentUnreadArticles(limit: number): Promise<Article[]> {
+export async function getPopupUnreadArticles(
+  limit: number,
+  mode: PopupUnreadMode = 'all',
+  recentCount = POPUP_RECENT_SCAN_ARTICLES,
+  recentDays = POPUP_RECENT_TIME_WINDOW_DAYS
+): Promise<Article[]> {
   if (limit <= 0) return [];
-  return db.articles.orderBy('pubDate').reverse()
-    .filter(article => article.isRead === false).limit(limit).toArray();
+
+  const now = Date.now();
+
+  if (mode === 'time') {
+    const cutoff = now - recentDays * 24 * 60 * 60 * 1000;
+    const windowed = await db.articles.where('pubDate').aboveOrEqual(cutoff).toArray();
+    return filterPopupUnreadCandidates(windowed, 'time', now, recentCount, recentDays).slice(0, limit);
+  }
+
+  if (mode === 'count') {
+    // 只扫最近 N 篇，因此需要先按时间取这批再筛未读
+    const recent = await db.articles.orderBy('pubDate').reverse().limit(recentCount).toArray();
+    return filterPopupUnreadCandidates(recent, 'count', now, recentCount).slice(0, limit);
+  }
+
+  return db.articles
+    .orderBy('pubDate')
+    .reverse()
+    .filter(article => article.isRead === false)
+    .limit(limit)
+    .toArray();
+}
+
+/** 兼容旧调用：等价于「全部未读」模式。 */
+export function getRecentUnreadArticles(limit: number): Promise<Article[]> {
+  return getPopupUnreadArticles(limit, 'all');
 }
 
 export interface ArticleQueryScope {

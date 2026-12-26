@@ -699,6 +699,86 @@ const Options: React.FC = () => {
                   <option value={3}>{t('settings.linesCount3')}</option>
                 </select>
               </div>
+              <div className="mt-8 border-t border-hairline pt-6 space-y-4">
+                <h3 className="text-base font-semibold text-ink-primary">
+                  {t('settings.popupStyle')}
+                </h3>
+                <div>
+                  <label className="block text-sm font-medium text-ink-secondary mb-2">
+                    {t('settings.popupUnreadMode')}
+                  </label>
+                  <select
+                    value={settings.popupUnreadMode ?? 'all'}
+                    onChange={e =>
+                      setSettings({
+                        ...settings,
+                        popupUnreadMode: e.target.value as 'all' | 'time' | 'count',
+                      })
+                    }
+                    className="w-full rounded-lg border border-hairline-strong bg-surface-paper px-3 py-2 text-ink-primary"
+                  >
+                    <option value="all">{t('settings.popupUnreadModeAll')}</option>
+                    <option value="time">
+                      {t('settings.popupUnreadModeTime', {
+                        days: settings.popupRecentDays ?? 7,
+                      })}
+                    </option>
+                    <option value="count">
+                      {t('settings.popupUnreadModeCount', {
+                        count: settings.popupRecentCount ?? 50,
+                      })}
+                    </option>
+                  </select>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {t('settings.popupUnreadModeDesc', {
+                      days: settings.popupRecentDays ?? 7,
+                      count: settings.popupRecentCount ?? 50,
+                    })}
+                  </p>
+                </div>
+                {settings.popupUnreadMode === 'count' && (
+                  <div>
+                    <label className="block text-sm font-medium text-ink-secondary mb-2">
+                      {t('settings.popupRecentCount')}
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={settings.popupRecentCount ?? 50}
+                      onChange={e =>
+                        setSettings({
+                          ...settings,
+                          popupRecentCount: Math.max(1, parseInt(e.target.value, 10) || 1),
+                        })
+                      }
+                    />
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {t('settings.popupRecentCountDesc')}
+                    </p>
+                  </div>
+                )}
+                {settings.popupUnreadMode === 'time' && (
+                  <div>
+                    <label className="block text-sm font-medium text-ink-secondary mb-2">
+                      {t('settings.popupRecentDays')}
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={settings.popupRecentDays ?? 7}
+                      onChange={e =>
+                        setSettings({
+                          ...settings,
+                          popupRecentDays: Math.max(1, parseInt(e.target.value, 10) || 1),
+                        })
+                      }
+                    />
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {t('settings.popupRecentDaysDesc')}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           )}

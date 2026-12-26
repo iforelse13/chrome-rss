@@ -25,7 +25,9 @@ import { Button } from '@/components/ui/Button';
 import { FeedIcon } from '@/components/ui/FeedIcon';
 import {
   db,
-  getRecentUnreadArticles,
+  getPopupUnreadArticles,
+  POPUP_RECENT_SCAN_ARTICLES,
+  POPUP_RECENT_TIME_WINDOW_DAYS,
   queryArticles,
   markArticleAsRead,
   bulkUpdateArticlesReadStatus,
@@ -142,6 +144,12 @@ export const PopupApp: React.FC = () => {
     if (showSpinner) setLoading(true);
     try {
       const today = getLocalDateString();
+      const loadedSettings = await getSettings();
+      const unreadMode = loadedSettings.popupUnreadMode ?? 'all';
+      const recentCount = loadedSettings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES;
+      const recentDays = loadedSettings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS;
+      // 「全部」不截断；按篇数 / 按时间的范围由设置决定
+      const unreadLimit = unreadMode === 'count' ? recentCount : Number.MAX_SAFE_INTEGER;
       const [
         feeds,
         recentUnread,
@@ -149,15 +157,13 @@ export const PopupApp: React.FC = () => {
         todayDigest,
         todayTotal,
         starredTotal,
-        loadedSettings,
       ] = await Promise.all([
         db.feeds.toArray(),
-        getRecentUnreadArticles(30),
+        getPopupUnreadArticles(unreadLimit, unreadMode, recentCount, recentDays),
         queryArticles({ filterBy: 'starred', sortBy: 'date-desc' }, { limit: 30 }),
         getDigestByDate(today),
         getTodayCount(),
         getStarredCount(),
-        getSettings(),
       ]);
 
       const allIds = Array.from(
