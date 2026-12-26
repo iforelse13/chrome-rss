@@ -87,6 +87,46 @@ export function rssItemToArticle(
   };
 }
 
+/**
+ * 判断一条已存在的文章需要补哪些附件字段。
+ *
+ * 附件解析是后加的能力，早于它入库的文章没有 enclosures / magnets 等字段；
+ * 刷新时只补空缺、不覆盖已有值，避免老文章永远看不到下载入口。
+ */
+export function getAttachmentBackfill(
+  existing: Pick<
+    Article,
+    'enclosures' | 'magnets' | 'seeders' | 'leechers' | 'infoHash' | 'category' | 'size'
+  >,
+  item: RSSItem
+): Partial<Article> | null {
+  const updates: Partial<Article> = {};
+
+  if (!existing.enclosures?.length && item.enclosures?.length) {
+    updates.enclosures = item.enclosures;
+  }
+  if (!existing.magnets?.length && item.magnets?.length) {
+    updates.magnets = item.magnets;
+  }
+  if (existing.seeders === undefined && item.seeders !== undefined) {
+    updates.seeders = item.seeders;
+  }
+  if (existing.leechers === undefined && item.leechers !== undefined) {
+    updates.leechers = item.leechers;
+  }
+  if (existing.infoHash === undefined && item.infoHash !== undefined) {
+    updates.infoHash = item.infoHash;
+  }
+  if (existing.category === undefined && item.category !== undefined) {
+    updates.category = item.category;
+  }
+  if (existing.size === undefined && item.size !== undefined) {
+    updates.size = item.size;
+  }
+
+  return Object.keys(updates).length > 0 ? updates : null;
+}
+
 function collectNewArticles(
   items: RSSItem[],
   feedId: string,
@@ -280,6 +320,28 @@ export class FeedFetcher {
             seen.add(guid);
             if (!article.isRead) baseUnreadCount += 1;
           }
+        }
+
+        // 给早于附件解析入库的文章补齐附件字段（只补空缺，不覆盖已有值）
+        const itemsWithAttachments = rssFeed.items.filter(
+          item =>
+            item.enclosures?.length ||
+            item.magnets?.length ||
+            item.seeders !== undefined ||
+            item.leechers !== undefined ||
+            item.infoHash !== undefined ||
+            item.category !== undefined ||
+            item.size !== undefined
+        );
+        for (const item of itemsWithAttachments) {
+          const guid = getArticleGuidFromItem(item);
+          const existing = await db.articles
+            .where('[feedId+guid]')
+            .equals([feed.id, guid])
+            .first();
+          if (!existing) continue;
+          const updates = getAttachmentBackfill(existing, item);
+          if (updates) await db.articles.update(existing.id, updates);
         }
 
         const fresh = collectNewArticles(rssFeed.items, feed.id, seen, retentionCutoff);
