@@ -170,7 +170,25 @@ function UnreadActionBadge({
           aria-label={t('common.undo')}
           className="absolute inset-0 flex items-center justify-center rounded-full text-editorial-accent transition-colors hover:bg-surface-hover"
         >
-          <Undo2 className="h-4 w-4" />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="undo-countdown-ring pointer-events-none absolute inset-0 h-6 w-6 -rotate-90"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              pathLength={100}
+              strokeDasharray="100"
+              strokeDashoffset="0"
+            />
+          </svg>
+          <Undo2 className="relative h-4 w-4" />
         </button>
       ) : count > 0 ? (
         <>
