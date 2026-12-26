@@ -20,6 +20,7 @@ import {
   History,
   X,
   Pin,
+  Undo2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, type ContextMenuItem } from '@/components/ui/ContextMenu';
@@ -151,7 +152,7 @@ function UnreadActionBadge({
             aria-label={t('sidebar.markAllRead')}
             className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity group-hover/unread:opacity-100 pointer-events-none group-hover/unread:pointer-events-auto disabled:opacity-50"
           >
-            <CheckCheck className="h-4 w-4 text-editorial-accent" />
+            <Mail className="h-4 w-4 text-editorial-accent" />
           </button>
         </>
       ) : (
@@ -730,8 +731,10 @@ export const Sidebar: React.FC = () => {
         ? t('articleList.markedReadToast', { count: changedIds.length })
         : t('articleList.markedUnreadToast', { count: changedIds.length }),
       variant: 'success',
+      duration: 3000,
       action: {
         label: t('common.undo'),
+        icon: <Undo2 className="h-3.5 w-3.5" />,
         onClick: async () => {
           const restored = await restoreArticlesReadStatus(changedIds, !isRead);
           restored.forEach((count, feedId) => updateFeedLocal(feedId, { unreadCount: count }));
