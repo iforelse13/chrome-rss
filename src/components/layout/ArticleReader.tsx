@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ArrowUp,
   Undo2,
+  Download,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ScrollArea } from '@/components/ui/ScrollArea';
@@ -37,6 +38,7 @@ import {
   markArticleAsRead as persistReadStatus,
 } from '@/lib/storage/db';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { collectTorrents, downloadTorrent } from '@/lib/chrome/torrent';
 import {
   clearImageReferer,
   enableImageReferer,
@@ -1161,6 +1163,7 @@ export const ArticleReader: React.FC = () => {
   const widthClass = CONTENT_WIDTH_CLASS[settings?.contentWidth ?? 'standard'];
   const fontSizeClass = FONT_SIZE_CLASS[settings?.fontSize ?? 'medium'];
   const isZen = Boolean(uiState.zenMode);
+  const articleTorrents = collectTorrents(article);
 
   return (
     <div className="h-full flex flex-col bg-surface-paper relative">
@@ -1403,6 +1406,21 @@ export const ArticleReader: React.FC = () => {
               className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary"
             >
               <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+          )}
+
+          {/* Download attachment */}
+          {articleTorrents.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const torrent = articleTorrents[0];
+                if (torrent) downloadTorrent(torrent.url, torrent.title || article.title);
+              }}
+              title={t('articleReader.downloadAttachment')}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-hover hover:text-editorial-accent"
+            >
+              <Download className="h-3.5 w-3.5" />
             </button>
           )}
         </div>

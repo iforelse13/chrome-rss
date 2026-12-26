@@ -186,6 +186,23 @@ export interface Article {
   tags?: string[];
   createdAt: number;
   fullContent?: string;
+  /** 种子等附件（来自 RSS enclosure，或从 .torrent 链接推断） */
+  enclosures?: FeedEnclosure[];
+  /** 磁力链接，已去重；无则为空数组 */
+  magnets?: string[];
+  seeders?: number;
+  leechers?: number;
+  infoHash?: string;
+  category?: string;
+  size?: string;
+}
+
+export interface FeedEnclosure {
+  url: string;
+  type?: string;
+  /** 字节数；未知则为 undefined */
+  length?: number;
+  title?: string;
 }
 
 export interface Digest {
@@ -330,6 +347,15 @@ export interface RSSItem {
   author?: string;
   pubDate?: string;
   guid?: string;
+  /** 附件列表；没有附件时为 undefined */
+  enclosures?: FeedEnclosure[];
+  /** 正文中的磁力链接，已去重；无则为空数组 */
+  magnets?: string[];
+  seeders?: number;
+  leechers?: number;
+  infoHash?: string;
+  category?: string;
+  size?: string;
 }
 
 // UI State types

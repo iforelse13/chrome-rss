@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Undo2,
+  Download,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/lib/use-theme';
@@ -47,6 +48,7 @@ import { generateDigest } from '@/lib/ai';
 import { matchDigestItemToArticle } from '@/lib/ai/digest-match';
 import { subscribeRefreshProgress, type RefreshProgressEvent } from '@/lib/events/broadcast';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
+import { collectTorrents, downloadTorrent } from '@/lib/chrome/torrent';
 import { cn, extractExcerpt, formatRelativeTime, getLocalDateString } from '@/lib/utils';
 import type { Article, Digest, DigestItem, Settings as AppSettings } from '@/types';
 
@@ -130,6 +132,8 @@ export const PopupApp: React.FC = () => {
   const [subscribingUrl, setSubscribingUrl] = useState<string | null>(null);
   const [generatingDigest, setGeneratingDigest] = useState(false);
   const [statusBanner, setStatusBanner] = useState<StatusBannerState | null>(null);
+  const [downloadState, setDownloadState] = useState<Record<string, 'done' | 'error'>>({});
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   const discoverAbortRef = useRef<AbortController | null>(null);
 
@@ -414,6 +418,51 @@ export const PopupApp: React.FC = () => {
     await loadData();
   };
 
+  /** 下载附件；只有下载请求成功后才把文章标为已读 */
+  const handleDownloadEnclosure = async (article: Article, url: string, title?: string) => {
+    const started = await downloadTorrent(url, title || article.title);
+    if (!started) {
+      setDownloadState(prev => ({ ...prev, [article.id]: 'error' }));
+      window.setTimeout(() => {
+        setDownloadState(prev => {
+          const next = { ...prev };
+          delete next[article.id];
+          return next;
+        });
+      }, 3000);
+      return;
+    }
+
+    setDownloadState(prev => ({ ...prev, [article.id]: 'done' }));
+    window.setTimeout(() => {
+      setDownloadState(prev => {
+        const next = { ...prev };
+        delete next[article.id];
+        return next;
+      });
+    }, 2000);
+
+    await markArticleAsRead(article.id, true);
+    await updateUnreadBadge();
+    setUnreadArticles(prev => prev.filter(item => item.id !== article.id));
+    setUnreadCount(prev => Math.max(0, prev - 1));
+  };
+
+  /** 条目下载图标：单个附件直接下载，多个展开选择 */
+  const handleArticleDownloadClick = (
+    event: React.MouseEvent,
+    article: Article,
+    torrents: { url: string; title?: string }[]
+  ) => {
+    event.stopPropagation();
+    if (torrents.length === 0) return;
+    if (torrents.length === 1) {
+      void handleDownloadEnclosure(article, torrents[0].url, torrents[0].title);
+      return;
+    }
+    setOpenMenuId(prev => (prev === article.id ? null : article.id));
+  };
+
   const excerptByArticleId = useMemo(() => {
     const map = new Map<string, string>();
     for (const article of unreadArticles) {
@@ -560,6 +609,8 @@ export const PopupApp: React.FC = () => {
           const displayTitle = translatedTitles[article.id] || article.title || 'Untitled';
           const summaryText = article.summary?.text;
           const previewExcerpt = excerptByArticleId.get(article.id) || '';
+          const torrents = collectTorrents(article);
+          const downloadStatus = downloadState[article.id];
 
           return (
             <li
@@ -629,6 +680,34 @@ export const PopupApp: React.FC = () => {
                       <ExternalLink className="h-3.5 w-3.5" />
                     </button>
                   )}
+                  {torrents.length > 0 && (
+                    <button
+                      type="button"
+                      aria-label={t('articleReader.downloadAttachment')}
+                      title={
+                        downloadStatus === 'done'
+                          ? t('articleReader.downloaded')
+                          : downloadStatus === 'error'
+                            ? t('articleReader.downloadFailed')
+                            : t('articleReader.downloadAttachment')
+                      }
+                      onClick={event => handleArticleDownloadClick(event, article, torrents)}
+                      className={cn(
+                        'inline-flex h-6 w-6 items-center justify-center rounded transition-colors',
+                        downloadStatus === 'done'
+                          ? 'text-green-600'
+                          : downloadStatus === 'error'
+                            ? 'text-red-600'
+                            : 'text-ink-muted hover:bg-surface-elevated hover:text-editorial-accent'
+                      )}
+                    >
+                      {downloadStatus === 'done' ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -680,6 +759,28 @@ export const PopupApp: React.FC = () => {
                       <span>{t('popup.openReader')}</span>
                     </button>
                   </div>
+                </div>
+              )}
+
+              {openMenuId === article.id && torrents.length > 1 && (
+                <div className="absolute right-2 top-8 z-10 min-w-[200px] rounded-md border border-hairline bg-surface-elevated p-1 shadow-lg">
+                  {torrents.map(enclosure => (
+                    <button
+                      key={enclosure.url}
+                      type="button"
+                      onClick={event => {
+                        event.stopPropagation();
+                        setOpenMenuId(null);
+                        void handleDownloadEnclosure(article, enclosure.url, enclosure.title);
+                      }}
+                      className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-xs text-ink-secondary hover:bg-surface-hover"
+                    >
+                      <Download className="mt-0.5 h-3 w-3 flex-shrink-0 text-ink-muted" />
+                      <span className="flex-1 break-all">
+                        {enclosure.title || enclosure.url}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               )}
             </li>

@@ -8,6 +8,7 @@
     "storage",
     "alarms",
     "notifications",
+    "downloads",
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [

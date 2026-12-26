@@ -226,6 +226,15 @@
     "prevImage": "Previous",
     "nextImage": "Next",
     "zoomToggle": "Toggle zoom",
+    "downloadAttachment": "Download attachment",
+    "downloaded": "Download started",
+    "downloadFailed": "Download failed",
+    "noAttachment": "No attachment",
+    "noAttachmentDownload": "This article has no downloadable attachment",
+    "copyMagnet": "Copy magnet link",
+    "magnetCopied": "Magnet link copied",
+    "magnetCopyFailed": "Copy failed",
+    "seeders": "Seeders",
     "backToTop": "Back to top"
   },
   "commandPalette": {
