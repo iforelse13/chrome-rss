@@ -18,6 +18,8 @@ export interface Feed {
   customTitle?: string;
   etag?: string;
   lastModified?: string;
+  /** 是否在侧栏置顶显示 */
+  isPinned?: boolean;
   createdAt: number;
   updatedAt: number;
 }

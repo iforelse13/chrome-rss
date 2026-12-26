@@ -272,6 +272,17 @@ export async function updateFeedSortOrders(
   });
 }
 
+// isPinned 是非索引字段，切换不需要数据库版本升级
+export async function toggleFeedPin(feedId: string): Promise<void> {
+  const feed = await db.feeds.get(feedId);
+  if (feed) {
+    await db.feeds.update(feedId, {
+      isPinned: !feed.isPinned,
+      updatedAt: Date.now(),
+    });
+  }
+}
+
 export async function deleteFeed(id: string): Promise<void> {
   return deleteFeeds([id]);
 }

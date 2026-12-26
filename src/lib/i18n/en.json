@@ -104,6 +104,8 @@
     "addFolder": "Add folder",
     "myUnread": "Unread",
     "myStarred": "Starred",
+    "pin": "Pin to top",
+    "unpin": "Unpin",
     "uncategorized": "Uncategorized",
     "dropToUncategorized": "Drop here to move out of folder",
     "refreshFeed": "Refresh feed",

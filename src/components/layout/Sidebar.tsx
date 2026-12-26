@@ -18,6 +18,7 @@ import {
   CheckCheck,
   History,
   X,
+  Pin,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, type ContextMenuItem } from '@/components/ui/ContextMenu';
@@ -40,6 +41,7 @@ import {
   getDigestByDate,
   markScopeArticlesReadStatus,
   restoreArticlesReadStatus,
+  toggleFeedPin,
 } from '@/lib/storage/db';
 import { updateUnreadBadge } from '@/lib/chrome/badge';
 import { subscribeArticleUpdated } from '@/lib/events/articles';
@@ -54,6 +56,7 @@ import {
   buildFolderTree,
   type FolderTreeNode,
 } from '@/lib/utils/folder-tree';
+import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 
 type FolderDropPosition = 'before' | 'inside' | 'after';
 
@@ -164,10 +167,7 @@ export const Sidebar: React.FC = () => {
   const showFeedIcons = settings?.showFeedIcons !== false;
 
   const rootFeeds = useMemo(
-    () =>
-      feeds
-        .filter(f => !f.folderId)
-        .sort((a, b) => (a.sortOrder ?? a.createdAt) - (b.sortOrder ?? b.createdAt)),
+    () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
     [feeds]
   );
   const feedUnreadById = useMemo(
@@ -188,7 +188,9 @@ export const Sidebar: React.FC = () => {
       }
     }
     for (const list of map.values()) {
-      list.sort((a, b) => (a.sortOrder ?? a.createdAt) - (b.sortOrder ?? b.createdAt));
+      const sorted = sortFeedsByPinned(list);
+      list.length = 0;
+      list.push(...sorted);
     }
     return map;
   }, [feeds]);
@@ -863,7 +865,12 @@ export const Sidebar: React.FC = () => {
     setDragging(null);
   };
 
-  const renderFeedItem = (feed: Feed, indent = false) => {
+  const handleToggleFeedPin = async (feedId: string) => {
+    await toggleFeedPin(feedId);
+    await loadFeeds();
+  };
+
+  const renderFeedItem = (feed: Feed) => {
     const isSelected = uiState.selectedFeedId === feed.id && !uiState.specialView;
     const isMultiSelected = activeSelectedFeedIds.has(feed.id);
     const isBatchContext = isMultiSelected && totalSelectedItems > 1;
@@ -904,6 +911,7 @@ export const Sidebar: React.FC = () => {
         key={feed.id}
         items={contextMenuItems}
       >
+        <div className="group relative w-full max-w-full min-w-0">
         <button
           type="button"
           draggable
@@ -923,8 +931,7 @@ export const Sidebar: React.FC = () => {
           onClick={event => handleFeedClickWithSelection(event, feed.id)}
           title={errorTooltip || feed.title}
           className={cn(
-            'w-full max-w-full min-w-0 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors',
-            indent && 'pl-7',
+            'w-full max-w-full min-w-0 flex items-center gap-2 rounded-lg py-1.5 pl-8 pr-2.5 text-[13px] transition-colors',
             isSelected
               ? 'bg-editorial-accent-soft text-editorial-accent font-medium'
               : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
@@ -945,6 +952,31 @@ export const Sidebar: React.FC = () => {
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
           <CountBadge count={feed.unreadCount ?? 0} active={isSelected} />
         </button>
+        <button
+          type="button"
+          onClick={event => {
+            event.stopPropagation();
+            void handleToggleFeedPin(feed.id);
+          }}
+          title={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
+          aria-label={t(feed.isPinned ? 'sidebar.unpin' : 'sidebar.pin')}
+          aria-pressed={!!feed.isPinned}
+          className={cn(
+            'absolute left-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 transition-opacity',
+            'text-ink-muted hover:bg-surface-hover hover:text-ink-primary',
+            feed.isPinned
+              ? 'opacity-100'
+              : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100'
+          )}
+        >
+          <Pin
+            className={cn(
+              'h-3.5 w-3.5',
+              feed.isPinned && 'fill-amber-500 text-amber-500'
+            )}
+          />
+        </button>
+        </div>
       </ContextMenu>
     );
   };
@@ -1044,7 +1076,7 @@ export const Sidebar: React.FC = () => {
         {isExpanded && (
           <div className="mt-0.5 space-y-0.5">
             {node.children.map(child => renderFolder(child, depth + 1))}
-            {folderFeeds.map(feed => renderFeedItem(feed, true))}
+            {folderFeeds.map(feed => renderFeedItem(feed))}
           </div>
         )}
       </div>
