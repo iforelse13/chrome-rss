@@ -723,7 +723,7 @@ const Options: React.FC = () => {
                     {t('settings.popupUnreadMode')}
                   </label>
                   <select
-                    value={settings.popupUnreadMode ?? 'all'}
+                    value={settings.popupUnreadMode ?? 'count'}
                     onChange={e =>
                       setSettings({
                         ...settings,
@@ -740,14 +740,14 @@ const Options: React.FC = () => {
                     </option>
                     <option value="count">
                       {t('settings.popupUnreadModeCount', {
-                        count: settings.popupRecentCount ?? 50,
+                        count: settings.popupRecentCount ?? 30,
                       })}
                     </option>
                   </select>
                   <p className="mt-1 text-xs text-ink-muted">
                     {t('settings.popupUnreadModeDesc', {
                       days: settings.popupRecentDays ?? 7,
-                      count: settings.popupRecentCount ?? 50,
+                      count: settings.popupRecentCount ?? 30,
                     })}
                   </p>
                 </div>
@@ -759,7 +759,7 @@ const Options: React.FC = () => {
                     <Input
                       type="number"
                       min="1"
-                      value={settings.popupRecentCount ?? 50}
+                      value={settings.popupRecentCount ?? 30}
                       onChange={e =>
                         setSettings({
                           ...settings,

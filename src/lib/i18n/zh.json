@@ -75,7 +75,7 @@
     "defaultArticleFilterUnread": "仅显示未读",
     "defaultArticleFilterDesc": "进入或刷新页面时，默认的文章筛选模式。",
     "popupStyle": "弹窗样式",
-    "popupUnreadMode": "弹窗未读列表",
+    "popupUnreadMode": "弹窗未读列表显示方式",
     "popupUnreadModeDesc": "控制扩展弹窗展示哪些未读文章。选「全部」列出一条不漏；「按时间」只看最近 {{days}} 天内发布的；「按篇数」只看最近发布的 {{count}} 篇（不受时间限制）。后两种若范围内恰好都已读会显示空列表。",
     "popupUnreadModeAll": "全部未读",
     "popupUnreadModeTime": "按时间（最近 {{days}} 天）",

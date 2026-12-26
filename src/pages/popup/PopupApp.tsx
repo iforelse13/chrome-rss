@@ -149,7 +149,7 @@ export const PopupApp: React.FC = () => {
     try {
       const today = getLocalDateString();
       const loadedSettings = await getSettings();
-      const unreadMode = loadedSettings.popupUnreadMode ?? 'all';
+      const unreadMode = loadedSettings.popupUnreadMode ?? 'count';
       const recentCount = loadedSettings.popupRecentCount ?? POPUP_RECENT_SCAN_ARTICLES;
       const recentDays = loadedSettings.popupRecentDays ?? POPUP_RECENT_TIME_WINDOW_DAYS;
       // 「全部」不截断；按篇数 / 按时间的范围由设置决定
