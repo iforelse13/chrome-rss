@@ -31,6 +31,7 @@ import type { ArticlePresentation } from '@/lib/ai/presentation';
 import { getArticlePresentations } from '@/lib/ai/presentation';
 import { prefetchArticleDocument } from '@/lib/content/article-document';
 import { collectTorrents, downloadTorrent } from '@/lib/chrome/torrent';
+import { ArticleContextMenu } from './ArticleContextMenu';
 import {
   LruCache,
   cn,
@@ -902,6 +903,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
   }) => {
     const [thumbState, setThumbState] = useState<'idle' | 'retried' | 'failed'>('idle');
     const [thumbRetryNonce, setThumbRetryNonce] = useState(0);
+    const [contextMenuPosition, setContextMenuPosition] = useState<{ x: number; y: number } | null>(null);
     const activeThumbUrlRef = useRef<string | undefined>(article.thumbnailUrl);
 
     useEffect(() => {
@@ -955,10 +957,27 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
         </button>
       ) : null;
 
+    const handleContextMenu = (event: React.MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setContextMenuPosition({ x: event.clientX, y: event.clientY });
+    };
+
+    const contextMenu = contextMenuPosition ? (
+      <ArticleContextMenu
+        article={article}
+        position={contextMenuPosition}
+        onClose={() => setContextMenuPosition(null)}
+        onToggleRead={() => onToggleRead(article)}
+        onToggleStar={() => onToggleStar(article)}
+      />
+    ) : null;
+
     if (viewMode === 'compact') {
       return (
         <div
           onClick={() => onSelect(article)}
+          onContextMenu={handleContextMenu}
           className={cn(
             'group flex items-center gap-2 border-b border-hairline px-3 py-2 cursor-pointer transition-colors',
             isSelected
@@ -1007,6 +1026,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
               {article.isRead ? <Mail className="h-3.5 w-3.5" /> : <MailOpen className="h-3.5 w-3.5" />}
             </button>
           </div>
+          {contextMenu}
         </div>
       );
     }
@@ -1016,6 +1036,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
         <div className="px-2.5 py-1.5">
           <div
             onClick={() => onSelect(article)}
+            onContextMenu={handleContextMenu}
             className={cn(
               'group overflow-hidden rounded-xl border cursor-pointer transition-all',
               isSelected
@@ -1142,6 +1163,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
               </div>
             </div>
           </div>
+          {contextMenu}
         </div>
       );
     }
@@ -1195,6 +1217,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
     return (
       <div
         onClick={() => onSelect(article)}
+        onContextMenu={handleContextMenu}
         className={cn(
           'group relative border-b border-hairline px-3.5 py-3 cursor-pointer transition-colors',
           isSelected
@@ -1298,6 +1321,7 @@ const ArticleItem: React.FC<ArticleItemProps> = React.memo(
             )}
           </div>
         </div>
+        {contextMenu}
       </div>
     );
   }
