@@ -13,6 +13,7 @@ import {
   Pencil,
   Filter,
   Mail,
+  MailOpen,
   CalendarDays,
   RefreshCw,
   CheckCheck,
@@ -104,6 +105,70 @@ function CountBadge({ count, active = false }: { count: number; active?: boolean
       )}
     >
       {count > 999 ? '999+' : count}
+    </span>
+  );
+}
+
+function UnreadActionBadge({
+  count,
+  active = false,
+  onMarkAllRead,
+  onMarkAllUnread,
+}: {
+  count: number;
+  active?: boolean;
+  onMarkAllRead: () => Promise<void>;
+  onMarkAllUnread: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+
+  const run = async (action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className="group/unread relative flex h-6 w-6 flex-shrink-0 items-center justify-center">
+      {count > 0 ? (
+        <>
+          <span className="group-hover/unread:hidden">
+            <CountBadge count={count} active={active} />
+          </span>
+          <button
+            type="button"
+            onClick={event => {
+              event.stopPropagation();
+              void run(onMarkAllRead);
+            }}
+            disabled={busy}
+            title={t('sidebar.markAllRead')}
+            aria-label={t('sidebar.markAllRead')}
+            className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity group-hover/unread:opacity-100 pointer-events-none group-hover/unread:pointer-events-auto disabled:opacity-50"
+          >
+            <CheckCheck className="h-4 w-4 text-editorial-accent" />
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={event => {
+            event.stopPropagation();
+            void run(onMarkAllUnread);
+          }}
+          disabled={busy}
+          title={t('sidebar.markAllUnread')}
+          aria-label={t('sidebar.markAllUnread')}
+          className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity group-hover/unread:opacity-100 pointer-events-none group-hover/unread:pointer-events-auto disabled:opacity-50"
+        >
+          <MailOpen className="h-4 w-4 text-ink-muted" />
+        </button>
+      )}
     </span>
   );
 }
@@ -646,10 +711,13 @@ export const Sidebar: React.FC = () => {
     return items;
   };
 
-  const handleMarkScopeRead = async (scope: { feedId?: string; feedIds?: string[]; folderId?: string }) => {
+  const handleMarkScopeRead = async (
+    scope: { feedId?: string; feedIds?: string[]; folderId?: string },
+    isRead = true
+  ) => {
     const { changedIds, feedUnreadCounts } = await markScopeArticlesReadStatus(
       { ...scope, filterBy: 'all' },
-      true
+      isRead
     );
     if (changedIds.length === 0) return;
 
@@ -658,12 +726,14 @@ export const Sidebar: React.FC = () => {
     window.dispatchEvent(new CustomEvent('chrome-rss-reload-list'));
 
     showToast({
-      title: t('articleList.markedReadToast', { count: changedIds.length }),
+      title: isRead
+        ? t('articleList.markedReadToast', { count: changedIds.length })
+        : t('articleList.markedUnreadToast', { count: changedIds.length }),
       variant: 'success',
       action: {
         label: t('common.undo'),
         onClick: async () => {
-          const restored = await restoreArticlesReadStatus(changedIds, false);
+          const restored = await restoreArticlesReadStatus(changedIds, !isRead);
           restored.forEach((count, feedId) => updateFeedLocal(feedId, { unreadCount: count }));
           await updateUnreadBadge();
           window.dispatchEvent(new CustomEvent('chrome-rss-reload-list'));
@@ -950,7 +1020,12 @@ export const Sidebar: React.FC = () => {
             />
           )}
           <span className="min-w-0 flex-1 text-left truncate">{feed.title}</span>
-          <CountBadge count={feed.unreadCount ?? 0} active={isSelected} />
+          <UnreadActionBadge
+            count={feed.unreadCount ?? 0}
+            active={isSelected}
+            onMarkAllRead={() => handleMarkScopeRead({ feedId: feed.id })}
+            onMarkAllUnread={() => handleMarkScopeRead({ feedId: feed.id }, false)}
+          />
         </button>
         <button
           type="button"
@@ -1069,7 +1144,12 @@ export const Sidebar: React.FC = () => {
             >
               <Folder className="w-3.5 h-3.5 flex-shrink-0 opacity-75" />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-              <CountBadge count={folderUnread} active={isSelected} />
+              <UnreadActionBadge
+                count={folderUnread}
+                active={isSelected}
+                onMarkAllRead={() => handleMarkScopeRead({ folderId: folder.id })}
+                onMarkAllUnread={() => handleMarkScopeRead({ folderId: folder.id }, false)}
+              />
             </button>
           </div>
         </ContextMenu>

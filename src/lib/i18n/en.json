@@ -104,6 +104,8 @@
     "addFolder": "Add folder",
     "myUnread": "Unread",
     "myStarred": "Starred",
+    "markAllRead": "Mark all read",
+    "markAllUnread": "Mark all unread",
     "pin": "Pin to top",
     "unpin": "Unpin",
     "uncategorized": "Uncategorized",
