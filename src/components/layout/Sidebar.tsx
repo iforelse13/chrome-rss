@@ -21,6 +21,7 @@ import {
   X,
   Pin,
   Undo2,
+  Palette,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ContextMenu, type ContextMenuItem } from '@/components/ui/ContextMenu';
@@ -33,6 +34,7 @@ import { useAppStore } from '@/store';
 import { cn, getLocalDateString } from '@/lib/utils';
 import type { Feed, Folder as FolderType } from '@/types';
 import {
+  db,
   moveFolder,
   updateFeedSortOrders,
   deleteFeed,
@@ -53,7 +55,9 @@ import { FolderRenameDialog } from '@/components/feed/FolderRenameDialog';
 import { EditFeedDialog } from '@/components/feed/EditFeedDialog';
 import { MoveFeedsDialog } from '@/components/feed/MoveFeedsDialog';
 import { FeedUpdateOverviewDialog } from '@/components/feed/FeedUpdateOverviewDialog';
+import { ColorPickerDialog } from '@/components/feed/ColorPickerDialog';
 import { FilterList } from '@/components/filter/FilterList';
+import { readableTextColor } from '@/lib/utils/color';
 import {
   buildFolderTree,
   type FolderTreeNode,
@@ -284,6 +288,13 @@ export const Sidebar: React.FC = () => {
   const [renameFolder, setRenameFolder] = useState<FolderType | null>(null);
   const [editingFeed, setEditingFeed] = useState<Feed | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [colorTarget, setColorTarget] = useState<{
+    feedIds?: string[];
+    folderIds?: string[];
+    title: string;
+    value?: string;
+    textValue?: string;
+  } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
     { type: 'feed'; id: string; name: string } | { type: 'folder'; id: string; name: string } | null
   >(null);
@@ -293,6 +304,7 @@ export const Sidebar: React.FC = () => {
 
   const showFeedIcons = settings?.showFeedIcons !== false;
   const experimentalSidebarTree = settings?.experimentalSidebarTree === true;
+  const experimentalSidebarColors = settings?.experimentalSidebarColors === true;
 
   const rootFeeds = useMemo(
     () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
@@ -828,6 +840,47 @@ export const Sidebar: React.FC = () => {
     isRead = true
   ) => (await applyScopeReadStatus(scope, isRead))?.undo;
 
+  const openFeedColor = (feed: Feed) => {
+    setColorTarget({
+      feedIds: [feed.id],
+      title: t('sidebar.setColorForFeed', { name: feed.title }),
+      value: feed.color,
+      textValue: feed.textColor,
+    });
+  };
+
+  const openFolderColor = (folder: FolderType) => {
+    setColorTarget({
+      folderIds: [folder.id],
+      title: t('sidebar.setColorForFolder', { name: folder.name }),
+      value: folder.color,
+      textValue: folder.textColor,
+    });
+  };
+
+  const openSelectionColor = () => {
+    setColorTarget({
+      feedIds: Array.from(selectedFeedIds),
+      folderIds: Array.from(selectedFolderIds),
+      title: t('sidebar.setColorForSelection', {
+        count: selectedFeedIds.size + selectedFolderIds.size,
+      }),
+    });
+  };
+
+  const applyColor = async (color?: string, textColor?: string) => {
+    if (!colorTarget) return;
+    for (const feedId of colorTarget.feedIds ?? []) {
+      await db.feeds.update(feedId, { color, textColor, updatedAt: Date.now() });
+    }
+    for (const folderId of colorTarget.folderIds ?? []) {
+      await db.folders.update(folderId, { color, textColor, updatedAt: Date.now() });
+    }
+    setColorTarget(null);
+    await loadFeeds();
+    await loadFolders();
+  };
+
   const handleConfirmDelete = async () => {
     if (!pendingDelete) return;
     const target = pendingDelete;
@@ -1047,6 +1100,15 @@ export const Sidebar: React.FC = () => {
             onClick: () => void handleMarkScopeRead({ feedId: feed.id }),
             disabled: (feed.unreadCount ?? 0) === 0,
           },
+          ...(experimentalSidebarColors
+            ? [
+                {
+                  label: t('sidebar.setColor'),
+                  icon: <Palette className="w-3.5 h-3.5" />,
+                  onClick: () => openFeedColor(feed),
+                },
+              ]
+            : []),
           {
             label: t('sidebar.edit'),
             icon: <Pencil className="w-3.5 h-3.5" />,
@@ -1085,6 +1147,14 @@ export const Sidebar: React.FC = () => {
           onDrop={e => e.preventDefault()}
           onClick={event => handleFeedClickWithSelection(event, feed.id)}
           title={errorTooltip || feed.title}
+          style={
+            feed.color
+              ? {
+                  backgroundColor: feed.color,
+                  color: feed.textColor || readableTextColor(feed.color),
+                }
+              : undefined
+          }
           className={cn(
             'w-full max-w-full min-w-0 flex items-center gap-2 rounded-lg py-1.5 pl-8 pr-2.5 text-[13px] transition-colors',
             isSelected
@@ -1188,6 +1258,16 @@ export const Sidebar: React.FC = () => {
             onClick: () => void handleMarkScopeRead({ folderId: folder.id }),
             disabled: folderUnread === 0,
           },
+          ...(experimentalSidebarColors
+            ? [
+                {
+                  label: t('sidebar.setColor'),
+                  icon: <Palette className="w-3.5 h-3.5" />,
+                  onClick: () => openFolderColor(folder),
+                  dividerBefore: true,
+                },
+              ]
+            : []),
           {
             label: t('sidebar.editInfo'),
             icon: <Pencil className="w-3.5 h-3.5" />,
@@ -1211,6 +1291,14 @@ export const Sidebar: React.FC = () => {
             onDragLeave={handleDragLeave}
             onDrop={e => handleDrop(e, { type: 'folder', id: folder.id })}
             onDragEnd={() => dragging?.type === 'folder' && setDragging(null)}
+            style={
+              folder.color
+                ? {
+                    backgroundColor: folder.color,
+                    color: folder.textColor || readableTextColor(folder.color),
+                  }
+                : undefined
+            }
             className={cn(
               'flex w-full max-w-full min-w-0 items-center rounded-lg transition-colors',
               experimentalSidebarTree ? 'min-h-9 gap-1 text-sm font-semibold' : 'text-[13px]',
@@ -1504,6 +1592,15 @@ export const Sidebar: React.FC = () => {
                   >
                     <Folder className="h-3.5 w-3.5" />
                   </ToolButton>
+                  {experimentalSidebarColors && (
+                    <ToolButton
+                      className="px-2 text-xs"
+                      onClick={openSelectionColor}
+                      label={t('sidebar.setColor')}
+                    >
+                      <Palette className="h-3.5 w-3.5" />
+                    </ToolButton>
+                  )}
                 </>
               )}
               <ToolButton
@@ -1525,6 +1622,17 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ColorPickerDialog
+        open={!!colorTarget}
+        onOpenChange={open => {
+          if (!open) setColorTarget(null);
+        }}
+        title={colorTarget?.title ?? t('sidebar.setColor')}
+        value={colorTarget?.value}
+        textValue={colorTarget?.textValue}
+        onSelect={(color, textColor) => void applyColor(color, textColor)}
+      />
 
       <AddFolderDialog
         open={showAddFolder}

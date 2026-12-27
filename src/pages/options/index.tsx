@@ -388,6 +388,26 @@ const Options: React.FC = () => {
                   className="h-4 w-4"
                 />
               </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="text-sm font-medium text-ink-secondary">
+                    {t('settings.testLabSidebarColors')}
+                  </label>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {t('settings.testLabSidebarColorsDesc')}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.experimentalSidebarColors === true}
+                  onChange={e => {
+                    const checked = e.target.checked;
+                    setSettings({ ...settings, experimentalSidebarColors: checked });
+                    void updateSettings({ experimentalSidebarColors: checked });
+                  }}
+                  className="h-4 w-4"
+                />
+              </div>
             </div>
           )}
 

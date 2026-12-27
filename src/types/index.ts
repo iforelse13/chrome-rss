@@ -20,6 +20,10 @@ export interface Feed {
   lastModified?: string;
   /** 是否在侧栏置顶显示 */
   isPinned?: boolean;
+  /** 侧栏条目的自定义底色 */
+  color?: string;
+  /** 侧栏条目的自定义文字颜色 */
+  textColor?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -248,6 +252,10 @@ export interface Folder {
   parentId?: string;
   order: number;
   isExpanded: boolean;
+  /** 侧栏条目的自定义底色 */
+  color?: string;
+  /** 侧栏条目的自定义文字颜色 */
+  textColor?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -335,6 +343,8 @@ export interface Settings {
   showFetchFullContentButton: boolean;
   /** TEST 实验室：侧栏树状层级样式，默认关闭 */
   experimentalSidebarTree: boolean;
+  /** TEST 实验室：显示侧栏颜色设置入口，默认关闭 */
+  experimentalSidebarColors: boolean;
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
 }

@@ -138,6 +138,7 @@ const defaultSettings = {
   showDailyDigestButton: true,
   showFetchFullContentButton: true,
   experimentalSidebarTree: false,
+  experimentalSidebarColors: false,
   articleTitleLines: 1 as const,
   articleExcerptLines: 2 as const,
 };
