@@ -24,6 +24,8 @@
     "navTestLab": "TEST Lab",
     "navTestLabDesc": "Experimental features and switches",
     "testLabEmpty": "Experimental features will be added here.",
+    "testLabDailyDigest": "Home \"Daily Digest\" button",
+    "testLabDailyDigestDesc": "Show the Daily Digest entry in the sidebar. On by default.",
     "language": "Language",
     "langZh": "中文",
     "langEn": "English",

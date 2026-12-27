@@ -329,6 +329,8 @@ export interface Settings {
   showAttentionHighlights: boolean;
   showArticleQuality: boolean;
   autoFetchFullContent: boolean;
+  /** TEST 实验室：显示侧栏「今日简报」入口，默认开启 */
+  showDailyDigestButton: boolean;
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
 }

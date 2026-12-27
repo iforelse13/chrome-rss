@@ -135,6 +135,7 @@ const defaultSettings = {
   showAttentionHighlights: true,
   showArticleQuality: true,
   autoFetchFullContent: true,
+  showDailyDigestButton: true,
   articleTitleLines: 1 as const,
   articleExcerptLines: 2 as const,
 };

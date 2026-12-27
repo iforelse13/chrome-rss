@@ -327,9 +327,27 @@ const Options: React.FC = () => {
               </div>
               <div className="space-y-6">
           {activeSection === 'test-lab' && (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-surface-paper/60 px-6 py-12 text-center">
-              <FlaskConical className="mb-3 h-8 w-8 text-ink-muted" />
-              <p className="text-sm text-ink-muted">{t('settings.testLabEmpty')}</p>
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="text-sm font-medium text-ink-secondary">
+                    {t('settings.testLabDailyDigest')}
+                  </label>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {t('settings.testLabDailyDigestDesc')}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.showDailyDigestButton !== false}
+                  onChange={e => {
+                    const checked = e.target.checked;
+                    setSettings({ ...settings, showDailyDigestButton: checked });
+                    void updateSettings({ showDailyDigestButton: checked });
+                  }}
+                  className="h-4 w-4"
+                />
+              </div>
             </div>
           )}
 

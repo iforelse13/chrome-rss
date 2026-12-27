@@ -1340,30 +1340,32 @@ export const Sidebar: React.FC = () => {
               <CountBadge count={starredCount} active={isStarredSelected} />
             </button>
 
-            <button
-              type="button"
-              onClick={handleDigestClick}
-              title={todayDigestMeta?.unread ? '今日简报已生成' : undefined}
-              className={navItemClass(isDigestSelected)}
-            >
-              <Newspaper className="w-4 h-4 flex-shrink-0 opacity-80" />
-              <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.dailyDigest')}</span>
-              {todayDigestMeta && (
-                todayDigestMeta.unread && !isDigestSelected ? (
-                  <span className="inline-flex items-center gap-1 flex-shrink-0">
-                    <span
-                      aria-label="今日简报未读"
-                      className="h-1.5 w-1.5 rounded-full bg-editorial-accent"
-                    />
-                    <span className="tabular-nums inline-flex min-w-[20px] justify-center rounded-full bg-editorial-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-editorial-accent">
-                      {todayDigestMeta.count}
+            {settings?.showDailyDigestButton !== false && (
+              <button
+                type="button"
+                onClick={handleDigestClick}
+                title={todayDigestMeta?.unread ? '今日简报已生成' : undefined}
+                className={navItemClass(isDigestSelected)}
+              >
+                <Newspaper className="w-4 h-4 flex-shrink-0 opacity-80" />
+                <span className="min-w-0 flex-1 text-left truncate">{t('sidebar.dailyDigest')}</span>
+                {todayDigestMeta && (
+                  todayDigestMeta.unread && !isDigestSelected ? (
+                    <span className="inline-flex items-center gap-1 flex-shrink-0">
+                      <span
+                        aria-label="今日简报未读"
+                        className="h-1.5 w-1.5 rounded-full bg-editorial-accent"
+                      />
+                      <span className="tabular-nums inline-flex min-w-[20px] justify-center rounded-full bg-editorial-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-editorial-accent">
+                        {todayDigestMeta.count}
+                      </span>
                     </span>
-                  </span>
-                ) : (
-                  <CountBadge count={todayDigestMeta.count} active={isDigestSelected} />
-                )
-              )}
-            </button>
+                  ) : (
+                    <CountBadge count={todayDigestMeta.count} active={isDigestSelected} />
+                  )
+                )}
+              </button>
+            )}
           </nav>
 
           <div className="border-t border-hairline pt-3 space-y-1">
