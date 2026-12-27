@@ -28,6 +28,8 @@
     "testLabDailyDigestDesc": "Show the Daily Digest entry in the sidebar. On by default.",
     "testLabFetchFullContent": "Article \"Fetch Full Content\" button",
     "testLabFetchFullContentDesc": "Show the Fetch Full Content button in the reader toolbar. On by default.",
+    "testLabSidebarTree": "Sidebar tree hierarchy style",
+    "testLabSidebarTreeDesc": "Show tree guide lines and theme-matched depth tints for folders in the sidebar. Off by default.",
     "language": "Language",
     "langZh": "中文",
     "langEn": "English",

@@ -368,6 +368,26 @@ const Options: React.FC = () => {
                   className="h-4 w-4"
                 />
               </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="text-sm font-medium text-ink-secondary">
+                    {t('settings.testLabSidebarTree')}
+                  </label>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {t('settings.testLabSidebarTreeDesc')}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.experimentalSidebarTree === true}
+                  onChange={e => {
+                    const checked = e.target.checked;
+                    setSettings({ ...settings, experimentalSidebarTree: checked });
+                    void updateSettings({ experimentalSidebarTree: checked });
+                  }}
+                  className="h-4 w-4"
+                />
+              </div>
             </div>
           )}
 

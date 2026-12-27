@@ -614,3 +614,51 @@ html[data-theme='dark'] {
 .undo-countdown-ring circle {
   animation: sidebar-undo-countdown 3s linear forwards;
 }
+
+/* TEST 实验室：侧栏树状层级样式 */
+.sidebar-tree-folder-depth-0 {
+  background-color: color-mix(in srgb, var(--accent) 14%, var(--surface-paper));
+}
+
+.sidebar-tree-folder-depth-0:hover {
+  background-color: color-mix(in srgb, var(--accent) 17%, var(--surface-paper));
+}
+
+.sidebar-tree-folder-depth-1 {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--surface-paper));
+}
+
+.sidebar-tree-folder-depth-1:hover {
+  background-color: color-mix(in srgb, var(--accent) 15%, var(--surface-paper));
+}
+
+.sidebar-tree-folder-depth-2 {
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--surface-paper));
+}
+
+.sidebar-tree-folder-depth-2:hover {
+  background-color: color-mix(in srgb, var(--accent) 13%, var(--surface-paper));
+}
+
+.sidebar-tree-feed {
+  background-color: color-mix(in srgb, var(--accent) 8%, var(--surface-paper));
+}
+
+.sidebar-tree-feed:hover {
+  background-color: var(--surface-hover);
+}
+
+.sidebar-tree-branch {
+  background-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+}
+
+.sidebar-tree-corner {
+  border-left: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  border-bottom-left-radius: 4px;
+}
+
+.sidebar-tree-outline {
+  outline: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border-strong));
+  outline-offset: -1px;
+}

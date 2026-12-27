@@ -28,6 +28,8 @@
     "testLabDailyDigestDesc": "在侧栏显示「今日简报」入口。默认开启。",
     "testLabFetchFullContent": "文章「获取全文」按钮",
     "testLabFetchFullContentDesc": "在阅读器工具栏显示「获取全文」按钮。默认开启。",
+    "testLabSidebarTree": "侧栏树状层级样式",
+    "testLabSidebarTreeDesc": "在侧栏显示树状引导线，并用与主题匹配的深浅底色区分文件夹层级。默认关闭。",
     "language": "语言",
     "langZh": "中文",
     "langEn": "English",

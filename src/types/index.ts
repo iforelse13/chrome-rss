@@ -333,6 +333,8 @@ export interface Settings {
   showDailyDigestButton: boolean;
   /** TEST 实验室：显示阅读器「获取全文」按钮，默认开启 */
   showFetchFullContentButton: boolean;
+  /** TEST 实验室：侧栏树状层级样式，默认关闭 */
+  experimentalSidebarTree: boolean;
   articleTitleLines: 1 | 2 | 3;
   articleExcerptLines: 1 | 2 | 3;
 }

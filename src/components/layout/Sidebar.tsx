@@ -62,6 +62,13 @@ import { sortFeedsByPinned } from '@/lib/utils/feed-sort';
 
 type FolderDropPosition = 'before' | 'inside' | 'after';
 
+const FOLDER_INDENT = 20;
+const FOLDER_DEPTH_TINTS = [
+  'sidebar-tree-folder-depth-0',
+  'sidebar-tree-folder-depth-1',
+  'sidebar-tree-folder-depth-2',
+] as const;
+
 function folderDropPosition(event: React.DragEvent): FolderDropPosition {
   const { top, height } = event.currentTarget.getBoundingClientRect();
   const offset = (event.clientY - top) / height;
@@ -285,6 +292,7 @@ export const Sidebar: React.FC = () => {
   const anchorFromPlainClickRef = useRef(false);
 
   const showFeedIcons = settings?.showFeedIcons !== false;
+  const experimentalSidebarTree = settings?.experimentalSidebarTree === true;
 
   const rootFeeds = useMemo(
     () => sortFeedsByPinned(feeds.filter(f => !f.folderId)),
@@ -1082,6 +1090,8 @@ export const Sidebar: React.FC = () => {
             isSelected
               ? 'bg-editorial-accent-soft text-editorial-accent font-medium'
               : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+            experimentalSidebarTree && 'sidebar-tree-outline',
+            experimentalSidebarTree && !isSelected && 'sidebar-tree-feed rounded-md',
             isMultiSelected &&
               'ring-1 ring-inset ring-editorial-accent/60 bg-editorial-accent-soft/50',
             dragging?.type === 'feed' && dragging.id === feed.id && 'opacity-50'
@@ -1145,9 +1155,17 @@ export const Sidebar: React.FC = () => {
     const isBatchContext = isMultiSelected && totalSelectedItems > 1;
     const isExpanded = folder.isExpanded ?? true;
     const isSelected = uiState.selectedFolderId === folder.id && !uiState.specialView;
+    const indent = experimentalSidebarTree ? FOLDER_INDENT : depth * 14;
     const indentStyle = depth > 0
-      ? { marginLeft: 14, width: 'calc(100% - 14px)' }
+      ? { marginLeft: `${indent}px`, width: `calc(100% - ${indent}px)` }
       : undefined;
+    const folderTint = FOLDER_DEPTH_TINTS[Math.min(depth, FOLDER_DEPTH_TINTS.length - 1)];
+    const childItems: Array<
+      { type: 'folder'; node: FolderTreeNode } | { type: 'feed'; feed: Feed }
+    > = [
+      ...node.children.map(child => ({ type: 'folder' as const, node: child })),
+      ...folderFeeds.map(feed => ({ type: 'feed' as const, feed })),
+    ];
     const contextMenuItems: ContextMenuItem[] = isBatchContext
       ? buildBatchContextMenuItems()
       : [
@@ -1194,10 +1212,13 @@ export const Sidebar: React.FC = () => {
             onDrop={e => handleDrop(e, { type: 'folder', id: folder.id })}
             onDragEnd={() => dragging?.type === 'folder' && setDragging(null)}
             className={cn(
-              'flex w-full max-w-full min-w-0 items-center rounded-lg text-[13px] transition-colors',
+              'flex w-full max-w-full min-w-0 items-center rounded-lg transition-colors',
+              experimentalSidebarTree ? 'min-h-9 gap-1 text-sm font-semibold' : 'text-[13px]',
               isSelected
                 ? 'bg-editorial-accent-soft text-editorial-accent font-medium'
-                : 'text-ink-primary hover:bg-surface-hover',
+                : cn('text-ink-primary', !experimentalSidebarTree && 'hover:bg-surface-hover'),
+              experimentalSidebarTree && 'sidebar-tree-outline',
+              experimentalSidebarTree && !isSelected && cn('sidebar-tree-folder', folderTint),
               isMultiSelected &&
                 'ring-1 ring-inset ring-editorial-accent/60 bg-editorial-accent-soft/50'
             )}
@@ -1209,17 +1230,29 @@ export const Sidebar: React.FC = () => {
                 e.stopPropagation();
                 void handleToggleFolderExpand(folder);
               }}
-              className="p-1.5 text-ink-muted hover:text-ink-primary"
+              className={cn(
+                'text-ink-muted hover:text-ink-primary',
+                experimentalSidebarTree
+                  ? 'flex w-6 items-center justify-center self-stretch rounded-l-md p-1 hover:bg-surface-hover'
+                  : 'p-1.5'
+              )}
             >
-              {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              {isExpanded ? (
+                <ChevronDown className={experimentalSidebarTree ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+              ) : (
+                <ChevronRight className={experimentalSidebarTree ? 'h-4 w-4' : 'h-3.5 w-3.5'} />
+              )}
             </button>
             <button
               type="button"
               aria-pressed={isMultiSelected}
               onClick={event => handleFolderClickWithSelection(event, folder.id)}
-              className="flex-1 min-w-0 flex items-center gap-2 py-1.5 pr-2.5 text-left"
+              className={cn(
+                'flex-1 min-w-0 flex items-center gap-2 text-left',
+                experimentalSidebarTree ? 'min-h-9 py-1.5 pl-1 pr-3' : 'py-1.5 pr-2.5'
+              )}
             >
-              <Folder className="w-3.5 h-3.5 flex-shrink-0 opacity-75" />
+              <Folder className={cn('flex-shrink-0 opacity-75', experimentalSidebarTree ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
               <UnreadActionBadge
                 count={folderUnread}
@@ -1231,10 +1264,58 @@ export const Sidebar: React.FC = () => {
           </div>
         </ContextMenu>
         {isExpanded && (
-          <div className="mt-0.5 space-y-0.5">
-            {node.children.map(child => renderFolder(child, depth + 1))}
-            {folderFeeds.map(feed => renderFeedItem(feed))}
-          </div>
+          experimentalSidebarTree ? (
+            <div className="relative w-full max-w-full overflow-hidden space-y-0">
+              {childItems.map((item, index) => {
+                const isLast = index === childItems.length - 1;
+                const rowMid = item.type === 'folder' ? 18 : 15;
+                const previousItem = index > 0 ? childItems[index - 1] : null;
+                const itemPad =
+                  index === 0 || item.type === 'folder' || previousItem?.type === 'folder'
+                    ? 8
+                    : 4;
+
+                return (
+                  <div
+                    key={item.type === 'folder' ? item.node.folder.id : item.feed.id}
+                    className="relative"
+                    style={itemPad ? { paddingTop: `${itemPad}px` } : undefined}
+                  >
+                    {isLast ? (
+                      <span
+                        aria-hidden="true"
+                        className="sidebar-tree-corner pointer-events-none absolute left-3 w-2"
+                        style={{ top: 0, height: `${itemPad + rowMid}px` }}
+                      />
+                    ) : (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="sidebar-tree-branch pointer-events-none absolute left-3 top-0 w-px"
+                          style={{ bottom: 0 }}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="sidebar-tree-branch pointer-events-none absolute left-3 h-px w-2 rounded-full"
+                          style={{ top: `${itemPad + rowMid}px` }}
+                        />
+                      </>
+                    )}
+                    {item.type === 'folder' ? (
+                      renderFolder(item.node, depth + 1)
+                    ) : (
+                      <div className="ml-5">{renderFeedItem(item.feed)}</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-0.5 space-y-0.5">
+              {node.children.map(child => renderFolder(child, depth + 1))}
+              {folderFeeds.map(feed => renderFeedItem(feed))}
+            </div>
+          )
         )}
       </div>
     );
