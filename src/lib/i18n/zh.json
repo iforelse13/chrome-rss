@@ -26,6 +26,8 @@
     "testLabEmpty": "实验功能将陆续加入。",
     "testLabDailyDigest": "首页「今日简报」按钮",
     "testLabDailyDigestDesc": "在侧栏显示「今日简报」入口。默认开启。",
+    "testLabFetchFullContent": "文章「获取全文」按钮",
+    "testLabFetchFullContentDesc": "在阅读器工具栏显示「获取全文」按钮。默认开启。",
     "language": "语言",
     "langZh": "中文",
     "langEn": "English",

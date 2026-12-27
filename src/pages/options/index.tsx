@@ -348,6 +348,26 @@ const Options: React.FC = () => {
                   className="h-4 w-4"
                 />
               </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="text-sm font-medium text-ink-secondary">
+                    {t('settings.testLabFetchFullContent')}
+                  </label>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {t('settings.testLabFetchFullContentDesc')}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.showFetchFullContentButton !== false}
+                  onChange={e => {
+                    const checked = e.target.checked;
+                    setSettings({ ...settings, showFetchFullContentButton: checked });
+                    void updateSettings({ showFetchFullContentButton: checked });
+                  }}
+                  className="h-4 w-4"
+                />
+              </div>
             </div>
           )}
 

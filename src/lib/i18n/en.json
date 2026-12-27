@@ -26,6 +26,8 @@
     "testLabEmpty": "Experimental features will be added here.",
     "testLabDailyDigest": "Home \"Daily Digest\" button",
     "testLabDailyDigestDesc": "Show the Daily Digest entry in the sidebar. On by default.",
+    "testLabFetchFullContent": "Article \"Fetch Full Content\" button",
+    "testLabFetchFullContentDesc": "Show the Fetch Full Content button in the reader toolbar. On by default.",
     "language": "Language",
     "langZh": "中文",
     "langEn": "English",

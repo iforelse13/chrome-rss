@@ -136,6 +136,7 @@ const defaultSettings = {
   showArticleQuality: true,
   autoFetchFullContent: true,
   showDailyDigestButton: true,
+  showFetchFullContentButton: true,
   articleTitleLines: 1 as const,
   articleExcerptLines: 2 as const,
 };

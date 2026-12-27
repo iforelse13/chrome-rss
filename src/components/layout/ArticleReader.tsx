@@ -1291,7 +1291,7 @@ export const ArticleReader: React.FC = () => {
           )}
 
           {/* Full Content */}
-          {article.link && (
+          {settings?.showFetchFullContentButton !== false && article.link && (
             <div className="inline-flex items-center gap-0.5">
               <button
                 type="button"
