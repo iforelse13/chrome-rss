@@ -7,14 +7,14 @@ import type { AIProviderSettings, Settings } from '@/types';
 import type { AIBenchmarkCaseResponse, AIBenchmarkCaseResult, AIBenchmarkTask } from '@/types/messages';
 import { median, SUMMARY_BENCHMARK_SAMPLES, TRANSLATION_BENCHMARK_SAMPLES } from '@/lib/ai/benchmark';
 import { swapPrimaryWithFallback } from '@/lib/ai/providers';
-import { ArrowDown, ArrowUp, BookOpen, ExternalLink, Languages, Plus, Rss, Settings as SettingsIcon, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, ExternalLink, FlaskConical, Languages, Plus, Rss, Settings as SettingsIcon, Sparkles, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import i18n, { setStoredLanguage, type AppLanguage } from '@/lib/i18n';
 import { GITHUB_REPO_URL } from '@/lib/utils';
 import '@/index.css';
 
-type SettingsSection = 'general' | 'feeds-storage' | 'reading' | 'translation' | 'ai-services';
+type SettingsSection = 'general' | 'feeds-storage' | 'reading' | 'translation' | 'ai-services' | 'test-lab';
 
 const SETTINGS_SECTIONS = [
   { id: 'general' as const, labelKey: 'settings.navGeneral', descriptionKey: 'settings.navGeneralDesc', icon: SettingsIcon },
@@ -22,6 +22,7 @@ const SETTINGS_SECTIONS = [
   { id: 'reading' as const, labelKey: 'settings.navReading', descriptionKey: 'settings.navReadingDesc', icon: BookOpen },
   { id: 'translation' as const, labelKey: 'settings.navTranslation', descriptionKey: 'settings.navTranslationDesc', icon: Languages },
   { id: 'ai-services' as const, labelKey: 'settings.navAiServices', descriptionKey: 'settings.navAiServicesDesc', icon: Sparkles },
+  { id: 'test-lab' as const, labelKey: 'settings.navTestLab', descriptionKey: 'settings.navTestLabDesc', icon: FlaskConical },
 ];
 
 const HASH_TO_SECTION: Record<string, SettingsSection> = {
@@ -31,6 +32,7 @@ const HASH_TO_SECTION: Record<string, SettingsSection> = {
   '#translation': 'translation',
   '#translation-settings': 'translation',
   '#ai-services': 'ai-services',
+  '#test-lab': 'test-lab',
 };
 
 const Options: React.FC = () => {
@@ -324,6 +326,13 @@ const Options: React.FC = () => {
                 <p className="mt-1 text-sm text-ink-muted">{t(currentSection.descriptionKey)}</p>
               </div>
               <div className="space-y-6">
+          {activeSection === 'test-lab' && (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline-strong bg-surface-paper/60 px-6 py-12 text-center">
+              <FlaskConical className="mb-3 h-8 w-8 text-ink-muted" />
+              <p className="text-sm text-ink-muted">{t('settings.testLabEmpty')}</p>
+            </div>
+          )}
+
           {activeSection === 'general' && (
             <>
           {/* Language */}
