@@ -134,6 +134,7 @@ export const PopupApp: React.FC = () => {
   const [statusBanner, setStatusBanner] = useState<StatusBannerState | null>(null);
   const [downloadState, setDownloadState] = useState<Record<string, 'done' | 'error'>>({});
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [downloadAllBusy, setDownloadAllBusy] = useState(false);
 
   const discoverAbortRef = useRef<AbortController | null>(null);
 
@@ -463,6 +464,23 @@ export const PopupApp: React.FC = () => {
     setOpenMenuId(prev => (prev === article.id ? null : article.id));
   };
 
+  /** 工具栏「下载全部」：当前列表内所有附件总数 >= 2 时显示并逐条下载 */
+  const handleDownloadAll = async () => {
+    if (downloadAllBusy) return;
+    const articles = activeTab === 'starred' ? filteredStarred : filteredUnread;
+    setDownloadAllBusy(true);
+    try {
+      for (const article of articles) {
+        for (const enclosure of collectTorrents(article)) {
+          await handleDownloadEnclosure(article, enclosure.url, enclosure.title);
+        }
+      }
+    } finally {
+      setDownloadAllBusy(false);
+      await loadData();
+    }
+  };
+
   const excerptByArticleId = useMemo(() => {
     const map = new Map<string, string>();
     for (const article of unreadArticles) {
@@ -497,6 +515,14 @@ export const PopupApp: React.FC = () => {
       return title.includes(q) || feedTitle.includes(q);
     });
   }, [starredArticles, filterQuery, translatedTitles, feedMeta]);
+
+  const currentDownloadArticles =
+    activeTab === 'starred' ? filteredStarred : activeTab === 'unread' ? filteredUnread : [];
+  const totalDownloadableAttachments = currentDownloadArticles.reduce(
+    (sum, article) => sum + collectTorrents(article).length,
+    0
+  );
+  const showDownloadAll = totalDownloadableAttachments >= 2;
 
   const handleMarkVisibleRead = async () => {
     const targets = filteredUnread;
@@ -833,6 +859,18 @@ export const PopupApp: React.FC = () => {
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
+            {showDownloadAll && (
+              <button
+                type="button"
+                aria-label={t('popup.downloadAll')}
+                title={t('popup.downloadAll')}
+                disabled={downloadAllBusy}
+                onClick={() => void handleDownloadAll()}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-hairline bg-surface-elevated text-ink-secondary transition-colors hover:bg-surface-hover hover:text-editorial-accent disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
               aria-label={t('popup.refresh')}

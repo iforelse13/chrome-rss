@@ -306,6 +306,7 @@
     "allCaughtUpBadge": "已读完",
     "openMain": "阅读器",
     "refresh": "刷新",
+    "downloadAll": "下载全部",
     "settings": "设置",
     "quickAdd": "快速订阅",
     "addFeedPlaceholder": "粘贴 RSS / Atom 订阅链接…",

@@ -262,6 +262,7 @@ export const ArticleReader: React.FC = () => {
   const { uiState, settings, feeds, updateSettings, setUIState, updateFeedLocal } = useAppStore();
 
   const [article, setArticle] = useState<Article | null>(null);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [isLoadingDocument, setIsLoadingDocument] = useState(false);
   const [isScrolledPastHeader, setIsScrolledPastHeader] = useState(false);
   const [lightboxImages, setLightboxImages] = useState<LightboxImage[]>([]);
@@ -1411,17 +1412,46 @@ export const ArticleReader: React.FC = () => {
 
           {/* Download attachment */}
           {articleTorrents.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                const torrent = articleTorrents[0];
-                if (torrent) downloadTorrent(torrent.url, torrent.title || article.title);
-              }}
-              title={t('articleReader.downloadAttachment')}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-hover hover:text-editorial-accent"
-            >
-              <Download className="h-3.5 w-3.5" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  if (articleTorrents.length === 1) {
+                    const torrent = articleTorrents[0];
+                    if (torrent) void downloadTorrent(torrent.url, torrent.title || article.title);
+                    return;
+                  }
+                  setDownloadMenuOpen(prev => !prev);
+                }}
+                title={t('articleReader.downloadAttachment')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-hover hover:text-editorial-accent"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </button>
+              {articleTorrents.length > 1 && downloadMenuOpen && (
+                <div className="absolute right-0 top-full z-50 mt-1 min-w-[200px] rounded-md border border-hairline bg-surface-elevated p-1 shadow-lg">
+                  {articleTorrents.map(enclosure => (
+                    <button
+                      key={enclosure.url}
+                      type="button"
+                      onClick={() => {
+                        setDownloadMenuOpen(false);
+                        void downloadTorrent(
+                          enclosure.url,
+                          enclosure.title || article.title
+                        );
+                      }}
+                      className="flex w-full items-start gap-2 rounded px-2 py-1.5 text-left text-xs text-ink-secondary hover:bg-surface-hover"
+                    >
+                      <Download className="mt-0.5 h-3 w-3 flex-shrink-0 text-ink-muted" />
+                      <span className="flex-1 break-all">
+                        {enclosure.title || enclosure.url}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </header>

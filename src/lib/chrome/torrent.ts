@@ -213,13 +213,14 @@ export function downloadTorrent(url: string, title: string): Promise<boolean> {
             if (delta.state.current === 'complete') {
               showDownloadToast(`下载完成：${filename}`);
               chrome.downloads.onChanged.removeListener(onChanged);
+              resolve(true);
             } else if (delta.state.current === 'interrupted') {
               showDownloadToast(`下载失败：${filename}`);
               chrome.downloads.onChanged.removeListener(onChanged);
+              resolve(false);
             }
           };
           chrome.downloads.onChanged.addListener(onChanged);
-          resolve(true);
         }
       );
     });
@@ -234,9 +235,9 @@ export function downloadTorrent(url: string, title: string): Promise<boolean> {
   link.click();
   link.remove();
 
-  // 没有 downloads API 时页面拿不到完成事件，只能立即给出「已开始」的反馈
+  // 没有 downloads API 时页面拿不到完成事件，无法确认下载是否成功
   showDownloadToast(`已开始下载：${filename}`);
-  return Promise.resolve(true);
+  return Promise.resolve(false);
 }
 
 /** 复制文本到剪贴板；返回是否成功 */
